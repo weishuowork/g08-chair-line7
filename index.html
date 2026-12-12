@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>G08 椅子組裝產線｜六站八人專責協作與全維度戰情系統</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    --blue: #2563eb; --blue-dark: #1d4ed8; --blue-soft: #eff6ff;
+    --amber: #d97706; --amber-soft: #fffbeb; --green: #16a34a; --green-soft: #f0fdf4;
+    --red: #dc2626; --red-soft: #fef2f2; --purple: #7c3aed; --purple-soft: #f5f3ff;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22); }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand-badge { background: #3b82f6; font-weight: 800; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+  .brand h1 { font-size: 16.5px; font-weight: 700; }
+  .sync-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); padding: 4px 12px; border-radius: 999px; font-size: 12px; color: #e2e8f0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+  .dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .mode-switch { display: flex; background: rgba(255, 255, 255, 0.12); padding: 4px; border-radius: 10px; gap: 4px; }
+  .mode-btn { border: none; background: transparent; color: #cbd5e1; padding: 9px 18px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.15s; }
+  .mode-btn.active { background: #ffffff; color: #0f172a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+  .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
+  .hidden { display: none !important; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px; }
+  .card-title { font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .station-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .st-chip { border: 2px solid var(--border); background: #fff; border-radius: 12px; padding: 12px 10px; text-align: center; cursor: pointer; transition: 0.15s; }
+  .st-chip:hover { border-color: #93c5fd; transform: translateY(-1px); }
+  .st-chip.selected { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16); }
+  .st-chip .st-code { font-size: 16px; font-weight: 900; color: var(--blue-dark); }
+  .st-chip .st-desc { font-size: 12.5px; color: #334155; font-weight: 700; margin-top: 3px; }
+  .st-chip .st-crew { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #f1f5f9; color: #475569; }
+  .st-chip .st-crew.pair { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  .st-chip .st-cnt { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .worker-board { max-width: 700px; margin: 0 auto; text-align: center; }
+  .crew-alert { display: inline-block; background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; font-size: 13px; font-weight: 800; padding: 5px 14px; border-radius: 999px; margin-bottom: 14px; }
+  .target-banner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .tb-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 8px; }
+  .tb-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .tb-val { font-size: 24px; font-weight: 900; color: #0f172a; margin-top: 4px; }
+  .tb-val span { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .timer-display { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 2px; color: #0f172a; margin: 6px 0 4px; }
+  .timer-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; font-weight: 600; }
+  .andon-banner { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; padding: 12px; border-radius: 12px; font-weight: 800; font-size: 14px; margin-bottom: 14px; }
+  .big-action-wrap { display: flex; justify-content: center; margin: 12px 0 16px; }
+  .big-btn { width: 220px; height: 220px; border-radius: 50%; border: none; color: #fff; font-size: 28px; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: transform 0.12s, box-shadow 0.2s; user-select: none; }
+  .big-btn:active:not(:disabled) { transform: scale(0.95); }
+  .big-btn.idle { background: radial-gradient(circle at 30% 30%, #22c55e, #15803d); box-shadow: 0 12px 30px rgba(22, 163, 74, 0.38); }
+  .big-btn.running { background: radial-gradient(circle at 30% 30%, #ef4444, #b91c1c); box-shadow: 0 12px 30px rgba(220, 38, 38, 0.42); animation: pulse 1.5s infinite; }
+  .big-btn.locked { background: #64748b !important; box-shadow: none !important; cursor: not-allowed; animation: none; }
+  .big-btn small { font-size: 13px; font-weight: 700; opacity: 0.92; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); } 70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+  .lock-bar-wrap { max-width: 320px; margin: 0 auto 14px; }
+  .lock-bar-bg { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .lock-bar-fill { height: 100%; width: 0%; background: #f59e0b; }
+  .lock-text { font-size: 12px; color: #b45309; font-weight: 700; margin-top: 4px; }
+  .andon-btn { background: #fffbeb; border: 2px solid #f59e0b; color: #b45309; padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; margin-bottom: 12px; }
+  .andon-btn.active { background: #f59e0b; color: #fff; }
+  .qc-box { background: #fefce8; border: 2px solid #facc15; border-radius: 14px; padding: 16px; margin-top: 12px; }
+  .qc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .qc-pass { background: var(--green); color: #fff; border: none; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .qc-fail { background: var(--red); color: #fff; border: none; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .fail-detail { margin-top: 12px; text-align: left; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fail-detail select { padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+  .rework-box { grid-column: 1 / -1; background: #fff1f2; border: 1px solid #fda4af; border-radius: 10px; padding: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .sup-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; background: #fff; padding: 8px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .sup-tab { flex: 1; min-width: 175px; border: 1px solid transparent; background: #f8fafc; padding: 11px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 800; color: #475569; cursor: pointer; text-align: center; transition: 0.15s; }
+  .sup-tab.active { background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+  .sup-tab.wip-tab.active { background: linear-gradient(135deg, #7c3aed, #2563eb); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--blue); box-shadow: var(--shadow); }
+  .kpi-card.amber { border-left-color: var(--amber); }
+  .kpi-card.green { border-left-color: var(--green); }
+  .kpi-card.purple { border-left-color: var(--purple); }
+  .kpi-card.red { border-left-color: var(--red); }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .kpi-num { font-size: 23px; font-weight: 900; margin: 4px 0; color: #0f172a; }
+  .kpi-sub { font-size: 11.5px; color: #475569; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 920px) { .two-col { grid-template-columns: 1fr; } }
+  .panel-blue { border-top: 4px solid var(--blue); background: linear-gradient(180deg, #eff6ff 0%, #ffffff 72px); }
+  .panel-amber { border-top: 4px solid var(--amber); background: linear-gradient(180deg, #fffbeb 0%, #ffffff 72px); }
+  .panel-purple { border-top: 4px solid var(--purple); background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 72px); }
+  .panel-green { border-top: 4px solid var(--green); background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 72px); }
+  .bar-row { margin-bottom: 10px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+  .bar-track { height: 18px; background: #e2e8f0; border-radius: 6px; overflow: hidden; display: flex; }
+  .bar-work { background: #2563eb; height: 100%; transition: width 0.3s; }
+  .bar-idle { background: #fdba74; height: 100%; transition: width 0.3s; }
+  .bar-green { background: #16a34a; height: 100%; }
+  .bar-amber { background: #f59e0b; height: 100%; }
+  .bar-purple { background: #8b5cf6; height: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: #f8fafc; font-weight: 800; color: #334155; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .b-green { background: var(--green-soft); color: var(--green); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); }
+  .b-red { background: var(--red-soft); color: var(--red); }
+  .b-purple { background: var(--purple-soft); color: var(--purple); }
+  .b-blue { background: var(--blue-soft); color: var(--blue); }
+  input[type="number"], input[type="text"], select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 100%; }
+  .btn { padding: 9px 16px; border-radius: 8px; border: none; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { opacity: 0.92; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-amber { background: var(--amber); color: #fff; }
+  .dag-flow-wrap { display: grid; grid-template-columns: 1.3fr auto 1fr auto 1fr; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px; overflow-x: auto; }
+  @media (max-width: 860px) { .dag-flow-wrap { grid-template-columns: 1fr; } .dag-arrow { transform: rotate(90deg); text-align: center; } }
+  .dag-col { display: flex; flex-direction: column; gap: 8px; }
+  .dag-node { background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
+  .dag-node.sub { border-left: 4px solid #3b82f6; }
+  .dag-node.main { border-left: 4px solid #7c3aed; }
+  .dag-arrow { font-size: 20px; font-weight: 900; color: #64748b; text-align: center; }
+  .buf-pill { display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 800; margin-top: 4px; }
+  .buf-filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .buf-chip { border: 1.5px solid #cbd5e1; background: #fff; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: #334155; }
+  .buf-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .svg-chart-box { width: 100%; overflow-x: auto; background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .import-dropzone { border: 2px dashed #93c5fd; background: #eff6ff; border-radius: 12px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .whatif-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+  .whatif-card { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px; background: #fff; cursor: pointer; transition: 0.15s; text-align: left; }
+  .whatif-card:hover { border-color: #16a34a; transform: translateY(-1px); }
+  .whatif-card.active { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.14); }
+  .confirm-bar { background: #fef2f2; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: #991b1b; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); z-index: 200; opacity: 0; pointer-events: none; transition: 0.25s; }
+  .toast.show { opacity: 1; transform: translateY(-4px); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">G08 產線系統</span>
+    <h1>椅子組裝六站八人報工與全維度戰情系統</h1>
+    <div class="sync-pill" id="syncStatus">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">單機測試模式（尚未綁定 GAS 網址）</span>
+    </div>
+  </div>
+  <div class="mode-switch">
+    <button type="button" class="mode-btn active" id="btnModeWorker" onclick="switchMainMode('worker')">👷 工人區（6站報工）</button>
+    <button type="button" class="mode-btn" id="btnModeSup" onclick="switchMainMode('supervisor')">📊 主管區（4頁戰情）</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 1. 工人報工區 -->
+  <section id="viewWorker">
+    <div id="modeStatusBannerWorker" style="margin-bottom:12px; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:800; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#ecfdf5; border:1.5px solid #86efac; color:#166534;">
+      <span>🟢 空白實測待機模式（目前 0 筆紀錄，可直接按大按鈕開始現場計時）</span>
+      <span style="font-size:11.5px; font-weight:700; color:#15803d;">主管區可隨時載入模擬或匯入資料</span>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span>步驟 1：請選擇你的工作站（共 6 站｜第 5 站、第 6 站為兩人協作）</span>
+        <span style="font-size:12px; color:var(--muted);">內建 2.5 秒防連點冷卻鎖</span>
+      </div>
+      <div class="station-grid" id="workerStationSelector"></div>
+    </div>
+
+    <div class="card worker-board">
+      <div style="font-size:20px; font-weight:900; color:var(--blue-dark); margin-bottom:6px;" id="activeStationTitle">第 1 站｜右前腳組裝 (OP-01)</div>
+      <div class="crew-alert" id="activeStationCrewBadge">👤 本站配置：1 人專責作業</div>
+      <div class="target-banner">
+        <div class="tb-box"><div class="tb-label">今日要做幾張椅子</div><div class="tb-val" id="wkTargetChairs">6 <span>張</span></div></div>
+        <div class="tb-box"><div class="tb-label">本站標準製作時間</div><div class="tb-val" id="wkStdTime">59.4 <span>秒</span></div></div>
+        <div class="tb-box"><div class="tb-label">本站已完成張數</div><div class="tb-val" id="wkDoneCount">0 / 6 <span>張</span></div></div>
+      </div>
+      <div class="andon-banner hidden" id="andonActiveBanner">
+        ⚠️ 異常停機計時中（已累計 <span id="andonLiveSec">0.0</span> 秒）— 排除問題後請點擊下方按鈕恢復作業！
+      </div>
+      <div class="timer-display" id="timerDisplay">00:00.0</div>
+      <div class="timer-sub" id="timerHint">準備就緒：開始組裝時按下方綠色按鈕，完成後再按一次</div>
+      <div class="big-action-wrap">
+        <button type="button" class="big-btn idle" id="bigActionBtn" onclick="handleBigButtonClick()">
+          <span id="bigBtnMain">開始製作</span>
+          <small id="bigBtnSub">START</small>
+        </button>
+      </div>
+      <div>
+        <button type="button" class="andon-btn hidden" id="andonToggleBtn" onclick="toggleAndonPause()">
+          🚨 遇缺料 / 掉螺絲異常暫停（Andon）
+        </button>
+      </div>
+      <div class="lock-bar-wrap hidden" id="lockBarWrap">
+        <div class="lock-bar-bg"><div class="lock-bar-fill" id="lockBarFill"></div></div>
+        <div class="lock-text" id="lockText">防呆冷卻鎖定中（避免手抖連點）...</div>
+      </div>
+      <div class="qc-box hidden" id="qcPanel">
+        <div style="font-weight:900; color:#854d0e; font-size:15px;">
+          🔍 第 6 站總裝水平品檢（已凍結工時：<span id="frozenSecText">0.0</span> 秒）
+        </div>
+        <div class="qc-btns">
+          <button type="button" class="qc-pass" onclick="submitQcPass()">✅ 合格完成 (PASS)</button>
+          <button type="button" class="qc-fail" onclick="toggleFailForm()">❌ 不良回報 (FAIL)</button>
+        </div>
+        <div class="fail-detail hidden" id="failForm">
+          <div>
+            <label style="font-size:12px; font-weight:700;">責任歸屬工作站：</label>
+            <select id="faultStationSelect" style="width:100%; margin-top:4px;"></select>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700;">主要不良原因：</label>
+            <select id="defectReasonSelect" style="width:100%; margin-top:4px;">
+              <option value="水平晃動不平">水平晃動不平</option>
+              <option value="螺絲滑牙/未鎖緊">螺絲滑牙/未鎖緊</option>
+              <option value="腳座左右方向裝反">腳座左右方向裝反</option>
+              <option value="ASM5橫桿錯位">ASM5 橫桿錯位</option>
+            </select>
+          </div>
+          <div class="rework-box">
+            <span style="font-size:13px; font-weight:800; color:#9f1239;">
+              🔧 重工修復計時：<b id="reworkTimerText">0.0</b> 秒
+            </span>
+            <button type="button" class="btn btn-outline" id="btnToggleRework" onclick="toggleReworkTimer()">
+              ▶️ 開始計時拆修重工
+            </button>
+          </div>
+          <div style="grid-column: 1 / -1; text-align:right;">
+            <button type="button" class="btn btn-danger" onclick="submitQcFail()">確認送出不良與重工紀錄</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px; text-align:left; border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-size:13px; font-weight:800; color:#334155; margin-bottom:6px;">本站最近 3 筆報工紀錄</div>
+        <div id="workerRecentList" style="font-size:12.5px; color:var(--muted);">尚無紀錄</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 主管戰情區 -->
+  <section id="viewSupervisor" class="hidden">
+    <div class="sup-tabs">
+      <button type="button" class="sup-tab active" id="tabBtn1" onclick="switchSupPage(1)">📄 第 1 頁：產線設定與數據匯入</button>
+      <button type="button" class="sup-tab" id="tabBtn2" onclick="switchSupPage(2)">⚖️ 第 2 頁：雙算法閒置與齊套</button>
+      <button type="button" class="sup-tab" id="tabBtn3" onclick="switchSupPage(3)">📋 第 3 頁：良率、波動與學習曲線</button>
+      <button type="button" class="sup-tab wip-tab" id="tabBtn4" onclick="switchSupPage(4)">📦 第 4 頁：WIP 階梯圖與 What-if</button>
+    </div>
+
+    <!-- 主管第 1 頁 -->
+    <div id="supPage1">
+      <div class="card">
+        <div class="card-title">
+          <span>⚙️ 今日產線目標與六站標準時間設定（儲存後同步顯示在工人區）</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-purple" onclick="loadSimulatedBatch(true)">🎲 載入 G08 六站八人基準模擬</button>
+            <button type="button" class="btn btn-danger" onclick="askResetConfirm()">🧹 清空全部紀錄（歸零實測）</button>
+          </div>
+        </div>
+        <div class="confirm-bar hidden" id="resetConfirmBar">
+          <span>⚠️ 確定要清空所有報工紀錄嗎？此動作無法復原（若已綁定試算表也會一併清空）。</span>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-danger" onclick="executeResetAll()">確定清空</button>
+            <button type="button" class="btn btn-outline" onclick="cancelResetConfirm()">取消</button>
+          </div>
+        </div>
+        <div class="import-dropzone" style="margin-bottom:16px;">
+          <div style="flex:1; min-width:240px;">
+            <div style="font-size:13.5px; font-weight:900; color:#1e3a8a;">
+              📂 匯入／匯出老師規格資料（支援 <code>.json</code> Supabase 格式、<code>.xlsx</code>、<code>.csv</code>）
+            </div>
+            <div style="font-size:12px; color:#475569; margin-top:3px;">
+              可匯入老師 <code>index.html</code> 匯出的 <b>Supabase JSON 檔</b>或五表 Excel；亦可將 G08 數據一鍵匯出為老師標準 JSON 或五表 Excel！
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="file" id="excelFileInput1" accept=".xlsx,.xls,.csv,.json" style="display:none;" onchange="handleFileImport(event)" />
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('excelFileInput1').click()">📤 匯入 JSON / Excel / CSV</button>
+            <button type="button" class="btn btn-amber" onclick="exportSupabaseJson()">📦 匯出老師 Supabase JSON</button>
+            <button type="button" class="btn btn-outline" onclick="exportFiveTablesExcel()">📥 匯出五表 Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px;">
+          <div>
+            <label style="font-size:12.5px; font-weight:700;">今日要做幾張椅子（目標張數）：</label>
+            <input type="number" id="cfgTargetChairs" min="1" max="100" value="6" style="margin-top:4px;" />
+          </div>
+          <div>
+            <label style="font-size:12.5px; font-weight:700;">全線目標節拍 Takt Time 紅線（秒）：</label>
+            <input type="number" id="cfgTaktTime" min="20" max="300" step="0.1" value="100.0" style="margin-top:4px;" />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveConfigChanges()">💾 儲存設定並推播至工人區</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>站別</th><th>作業內容</th><th>配置人數（全線共 8 人）</th><th>模擬標準時間（秒）</th><th>站前初始備料 (init_wip)</th><th>目前完成張數</th></tr></thead>
+            <tbody id="cfgStationTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🔗 Google Apps Script（自建試算表後台）雲端雙向串接</span>
+          <span class="badge b-green">維持原 GAS 後端不更動</span>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="gasUrlInput" placeholder="貼上 Google Apps Script Web App URL (/exec)" style="flex:1; min-width:250px;" />
+          <button type="button" class="btn btn-success" onclick="connectGasUrl()">🔌 儲存並連線</button>
+          <button type="button" class="btn btn-outline" onclick="syncFromCloud(false)">🔄 立即拉取最新數據</button>
+          <button type="button" class="btn btn-outline" id="btnToggleAutoPoll" onclick="toggleAutoPoll()">⏱️ 自動輪詢：開啟 (每4秒)</button>
+        </div>
+        <div id="autoPollStatusText" style="margin-top:8px; font-size:12px; color:#475569; font-weight:700;">
+          💡 綁定 GAS 網址後，主管區將每 4 秒自動背景同步最新報工，無需手動重新整理。
+        </div>
+      </div>
+    </div>
+
+    <!-- 主管第 2 頁 -->
+    <div id="supPage2" class="hidden">
+      <div class="kpi-grid" id="supKpiGrid"></div>
+      <div class="card" style="background:#f8fafc; border-left:4px solid #0f172a;">
+        <div style="font-size:13.5px; font-weight:800; color:#0f172a;">💡 雙算法差額診斷：<span id="diffBannerText">尚無足夠數據</span></div>
+      </div>
+      <div class="two-col">
+        <div class="card panel-blue">
+          <div class="card-title"><span>📘 【算法一】理論產線平衡閒置（穩態單週期差額）</span><span class="badge" style="background:#dbeafe; color:#1e40af;">計入第5、6站雙人權重</span></div>
+          <div id="chartMethod1Bars"></div>
+          <div id="m1SummaryBox" style="margin-top:12px; padding:10px; background:#eff6ff; border-radius:8px; font-size:13px; font-weight:700; color:#1e3a8a;"></div>
+        </div>
+        <div class="card panel-amber">
+          <div class="card-title"><span>📙 【算法二】實測時間軸空檔拆解（飢餓等待 vs. 堵塞/交接）</span><span class="badge" style="background:#fef3c7; color:#92400e;">整批牆鐘時間軸</span></div>
+          <div id="chartMethod2Bars"></div>
+          <div id="m2SummaryBox" style="margin-top:12px; padding:10px; background:#fffbeb; border-radius:8px; font-size:13px; font-weight:700; color:#92400e;"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>🧩 第 5 站「四腳齊套等待（Sync Delay）」逐張追蹤</span></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>椅子批次</th><th>第 1 隻腳完工時間</th><th>第 4 隻腳齊套時間</th><th>齊套等待差 (Sync Delay)</th><th>最後交腳拖累站別</th></tr></thead>
+            <tbody id="syncDelayTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主管第 3 頁 -->
+    <div id="supPage3" class="hidden">
+      <div class="card">
+        <div class="card-title"><span>📈 第 1～6 張批次學習曲線（逐張完成週期 vs. Takt Time 紅線）</span></div>
+        <div id="learningCurveBars"></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><span>🚦 六站稼動率、全距波動（Min~Max）與 WIP 預警</span></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>站別 (人數)</th><th>平均 CT / 標準</th><th>Min ~ Max</th><th>稼動率</th><th>完成 / WIP</th><th>狀態</th></tr></thead>
+              <tbody id="supStationDetailBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>📉 FPY 良率、不良責任站熱點與重工 / Andon 統計</span></div>
+          <div id="qcStatsBox" style="font-size:13.5px; font-weight:800; color:#1e293b; margin-bottom:12px;"></div>
+          <div id="defectBarList"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>📑 完整 14 欄位報工明細紀錄</span>
+          <button type="button" class="btn btn-success" onclick="exportCsv()">📥 匯出 Excel CSV 報表</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>批次</th><th>站別</th><th>人數</th><th>正常耗時(s)</th><th>Andon(s)</th><th>重工(s)</th><th>標準(s)</th><th>品檢</th><th>責任站與原因</th></tr></thead>
+            <tbody id="rawLogTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主管第 4 頁：WIP 階梯圖 + Supabase JSON 介面 + What-if 模擬器 -->
+    <div id="supPage4" class="hidden">
+      <div class="card panel-purple">
+        <div class="card-title">
+          <span>📦 站間在製品 (WIP) 時間序列階梯圖與老師五表 / JSON 接口</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="file" id="excelFileInput4" accept=".xlsx,.xls,.csv,.json" style="display:none;" onchange="handleFileImport(event)" />
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('excelFileInput4').click()">📤 匯入 JSON / Excel / CSV</button>
+            <button type="button" class="btn btn-purple" onclick="loadSimulatedBatch(false)">🎲 載入 G08 基準模擬數據</button>
+            <button type="button" class="btn btn-amber" onclick="exportSupabaseJson()">📦 匯出 Supabase JSON</button>
+            <button type="button" class="btn btn-success" onclick="exportFiveTablesExcel()">📥 匯出五表 Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div id="importSourceBanner" style="margin-top:10px; padding:8px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:12.5px; font-weight:700; color:#334155;">
+          目前資料來源：<span id="dataSourceLabel">空白實測待機模式</span>
+        </div>
+      </div>
+
+      <!-- What-if 假設情境模擬分析器（對應 Project_2.pdf 期末報告至少 3 個情境要求） -->
+      <div class="card panel-green">
+        <div class="card-title">
+          <span>🧪 期末專題進階挑戰：G08 產線 What-if 假設情境模擬器（一鍵切換比較改善效益）</span>
+          <span class="badge b-green">基準模型 + 4 大改善/風險情境</span>
+        </div>
+        <p style="font-size:12.5px; color:#475569; margin-bottom:8px;">
+          點擊下方任一情境，系統將以當前 G08 六站八人數據為基準進行離散事件模擬，並自動計算改善前後的<b>瓶頸節拍、產線平衡率、單位人工時與緩衝區缺料時間</b>（隨時可點「恢復基準模型」還原）。
+        </p>
+        <div class="whatif-grid" id="whatIfSelectorGrid">
+          <div class="whatif-card active" id="wiCard_BASE" onclick="runWhatIfScenario('BASE')">
+            <div style="font-weight:900; color:#0f172a; font-size:13.5px;">📌 Baseline｜G08 實測基準模型</div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">維持原始 6 站 8 人數據（ST05 瓶頸 95.6s、初始備料 0 件）。</div>
+          </div>
+          <div class="whatif-card" id="wiCard_WI1" onclick="runWhatIfScenario('WI1')">
+            <div style="font-weight:900; color:#15803d; font-size:13.5px;">⚡ What-if 1｜瓶頸工作重分配 (Line Balancing)</div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">將 ST05 部分鎖附動作轉移至 ST02/ST06（ST05 降為 82.0s），打破瓶頸。</div>
+          </div>
+          <div class="whatif-card" id="wiCard_WI2" onclick="runWhatIfScenario('WI2')">
+            <div style="font-weight:900; color:#b45309; font-size:13.5px;">👷 What-if 2｜前段新手替換波動衝擊</div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">模擬 ST03（左後腳）生手操作工時增至 85.0s，觀察齊套缺料連鎖效應。</div>
+          </div>
+          <div class="whatif-card" id="wiCard_WI3" onclick="runWhatIfScenario('WI3')">
+            <div style="font-weight:900; color:#1d4ed8; font-size:13.5px;">📦 What-if 3｜開線前預置緩衝庫存 (Buffer=1)</div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">ST01~ST04 開線前各預備 1 件半成品椅腳，消除首張暖機空等。</div>
+          </div>
+          <div class="whatif-card" id="wiCard_WI4" onclick="runWhatIfScenario('WI4')">
+            <div style="font-weight:900; color:#b91c1c; font-size:13.5px;">🔧 What-if 4｜末站不良率上升與重工衝擊</div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">模擬 ST06 第 2、4 張發生水平不良各重工 25s，量化品質損耗。</div>
+          </div>
+        </div>
+        <div id="whatIfCompareWrap" class="hidden" style="margin-top:14px; overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>比較維度</th>
+                <th>Baseline（基準模型）</th>
+                <th id="wiTargetColTitle">目前模擬情境</th>
+                <th>改善 / 變化幅度</th>
+                <th>工管決策判讀</th>
+              </tr>
+            </thead>
+            <tbody id="whatIfCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="wipKpiGrid"></div>
+      <div class="card">
+        <div class="card-title"><span>🗺️ 工序流程與站間暫存區拓樸（TA3_station_flow &amp; TA2_station_wip）</span></div>
+        <div class="dag-flow-wrap" id="wipDagContainer"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>📊 站間 Buffer 在製品 (WIP) 時間序列階梯圖（對應 TA5_wip_timeline）</span></div>
+        <div id="wipNegativeAlertBanner" class="hidden" style="margin-bottom:10px; padding:10px 14px; border-radius:10px; background:#fef2f2; border:1.5px solid #fca5a5; color:#991b1b; font-size:12.5px; font-weight:800;"></div>
+        <div class="buf-filter-bar" id="wipBufferFilterBar"></div>
+        <div class="svg-chart-box" id="wipStepChartSvgWrap"></div>
+        <div id="wipChartLegendNote" style="margin-top:10px; font-size:12px; color:#475569; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>🧮 各站間 Buffer 在庫水位與 Starved 缺料時間統計表</span></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Buffer 代號</th><th>上下游關係</th><th>初始備料</th><th>峰值在庫</th><th>平均 WIP</th><th>空庫時間</th><th>缺料時間 (Starved)</th><th>診斷判讀</th></tr></thead>
+            <tbody id="wipBufferSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>📜 TA5_wip_timeline WIP 增減事件時間序列明細（前 60 筆預覽）</span>
+          <span id="ta5TotalCountBadge" class="badge b-blue">共 0 筆事件</span>
+        </div>
+        <div style="overflow-x:auto; max-height:380px;">
+          <table>
+            <thead><tr><th>ID</th><th>場次</th><th>Buffer</th><th>事件類型</th><th>增減</th><th>變動後 WIP</th><th>相對時間</th><th>台灣時間</th><th>來源事件</th></tr></thead>
+            <tbody id="ta5TimelineTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// 將你的 Google Apps Script 網址（結尾為 /exec）貼進下方雙引號 "" 裡面：
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbz8rp0c2OtWlt02i1B0tl_6T7dy_EzxV3P7S-EZdiaD6eCeexc_XPyzjbpubJs_lOZ1eQ/exec";
+
+const STORAGE_KEY_CFG = 'g08_6st_cfg_v6';
+const STORAGE_KEY_LOG = 'g08_6st_log_v6';
+const STORAGE_KEY_GAS = 'g08_6st_gas_v6';
+
+const DEFAULT_CFG = {
+  groupId: 'G08',
+  flowKey: 'G08-T1',
+  targetChairs: 6,
+  taktTime: 100.0,
+  stations: [
+    { id: 'ST01', name: '第 1 站｜右前腳組裝 (OP-01)', heads: 1, stdTime: 59.4, nextStationId: 'ST05', lineType: 'SUB', initWip: 0 },
+    { id: 'ST02', name: '第 2 站｜左前腳組裝 (OP-02)', heads: 1, stdTime: 57.2, nextStationId: 'ST05', lineType: 'SUB', initWip: 0 },
+    { id: 'ST03', name: '第 3 站｜左後腳組裝 (OP-03)', heads: 1, stdTime: 61.5, nextStationId: 'ST05', lineType: 'SUB', initWip: 0 },
+    { id: 'ST04', name: '第 4 站｜右後腳組裝 (OP-04)', heads: 1, stdTime: 61.2, nextStationId: 'ST05', lineType: 'SUB', initWip: 0 },
+    { id: 'ST05', name: '第 5 站｜四腳主框體合體 (OP-05,06)', heads: 2, stdTime: 95.6, nextStationId: 'ST06', lineType: 'MAIN', initWip: 0 },
+    { id: 'ST06', name: '第 6 站｜橫桿總裝與水平品檢 (OP-07,08)', heads: 2, stdTime: 80.9, nextStationId: '', lineType: 'MAIN', initWip: 0 }
+  ]
+};
+
+const BUFFER_COLORS = ['#2563eb', '#16a34a', '#dc2626', '#d97706', '#7c3aed', '#0891b2', '#db2777'];
+
+function safeLoadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CFG);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.stations) && parsed.stations.length >= 2) {
+        parsed.stations = parsed.stations.map((s, i) => ({ ...DEFAULT_CFG.stations[i], ...s, initWip: Number(s.initWip || 0) }));
+        return { ...DEFAULT_CFG, ...parsed };
+      }
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_CFG));
+}
+
+function safeLoadRecords() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LOG);
+    if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) return parsed; }
+  } catch (e) {}
+  return [];
+}
+
+let appConfig = safeLoadConfig();
+let records = safeLoadRecords();
+let baselineBackup = null; // 儲存 What-if 模擬前的基準快照
+let activeWhatIfCode = 'BASE';
+let customFlowEdges = null;
+let dataSourceNote = records.length > 0
+  ? `本機暫存紀錄（共 ${records.length} 筆｜實測前請確認是否需清空歸零）`
+  : '空白實測待機模式（0 筆紀錄｜可隨時開始現場按鍵報工，或點上方載入模擬）';
+let selectedWipBufferFilter = 'ALL';
+let isSimulatedMode = false;
+let autoPollEnabled = true;
+let autoPollTimer = null;
+let lastCloudSyncTimeStr = '';
+
+function getEffectiveEndTs(r) {
+  const start = Number(r.startTs || 0);
+  const end = Number(r.endTs || 0);
+  const dur = Number(r.duration || 0);
+  const andon = Number(r.andonSec || 0);
+  const rework = Number(r.reworkSec || 0);
+  if (rework > 0 && start > 0 && ((end - start) / 1000) < (dur + andon + rework - 0.5)) {
+    return end + Math.round(rework * 1000);
+  }
+  return end;
+}
+
+function updateModeStatusBanner() {
+  const banner = document.getElementById('modeStatusBannerWorker');
+  if (!banner) return;
+  if (records.length === 0) {
+    banner.style.background = '#ecfdf5'; banner.style.borderColor = '#86efac'; banner.style.color = '#166534';
+    banner.innerHTML = `<span>🟢 空白實測待機模式（目前 0 筆紀錄，可直接開始現場計時）</span><span style="font-size:11.5px; font-weight:700; color:#15803d;">主管區可隨時載入模擬或匯入資料</span>`;
+  } else if (isSimulatedMode) {
+    banner.style.background = '#fffbeb'; banner.style.borderColor = '#fcd34d'; banner.style.color = '#92400e';
+    banner.innerHTML = `<span>⚠️ 目前為「模擬／匯入預覽數據」（共 ${records.length} 筆）— 現場實測前請先至主管區點「清空全部紀錄」！</span><button type="button" class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="switchMainMode('supervisor'); askResetConfirm();">立即歸零實測</button>`;
+  } else {
+    banner.style.background = '#eff6ff'; banner.style.borderColor = '#93c5fd'; banner.style.color = '#1e3a8a';
+    banner.innerHTML = `<span>🔵 現場實測紀錄進行中（目前已累計 ${records.length} 筆報工事件）</span><span style="font-size:11.5px; font-weight:700;">切至主管區可即時查看 WIP 階梯圖與雙算法戰情</span>`;
+  }
+}
+
+let savedGasUrl = '';
+try { savedGasUrl = (localStorage.getItem(STORAGE_KEY_GAS) || '').trim(); } catch (e) {}
+const hardcodedGasUrl = (typeof DEFAULT_GAS_URL === 'string') ? DEFAULT_GAS_URL.trim() : '';
+let gasUrl = hardcodedGasUrl.startsWith('http') ? hardcodedGasUrl : (savedGasUrl.startsWith('http') ? savedGasUrl : '');
+
+const urlParams = new URLSearchParams(window.location.search);
+const paramStation = (urlParams.get('station') || '').toUpperCase();
+let selectedStationId = appConfig.stations.some(s => s.id === paramStation) ? paramStation : appConfig.stations[0].id;
+
+let isRunning = false, currentStartTs = 0, timerInterval = null, isLocked = false;
+let isAndonPaused = false, andonStartTs = 0, andonAccumulatedMs = 0;
+let pendingSt06Duration = 0, pendingSt06EndTs = 0, pendingSt06AndonSec = 0;
+let isReworkRunning = false, reworkStartTs = 0, reworkAccumulatedMs = 0, reworkInterval = null;
+
+function playBeep(freq = 660, durationMs = 110) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, durationMs);
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function formatTwDate(ts) { return new Date(ts + 8 * 3600 * 1000).toISOString().slice(0, 10); }
+function formatTwClock(ts) { return new Date(ts + 8 * 3600 * 1000).toISOString().slice(11, 23); }
+
+function switchMainMode(mode) {
+  document.getElementById('btnModeWorker').classList.toggle('active', mode === 'worker');
+  document.getElementById('btnModeSup').classList.toggle('active', mode === 'supervisor');
+  document.getElementById('viewWorker').classList.toggle('hidden', mode !== 'worker');
+  document.getElementById('viewSupervisor').classList.toggle('hidden', mode !== 'supervisor');
+  if (mode === 'worker') renderWorkerView();
+  if (mode === 'supervisor') renderSupervisorAll();
+}
+
+function switchSupPage(pageNum) {
+  [1, 2, 3, 4].forEach(n => {
+    document.getElementById('tabBtn' + n).classList.toggle('active', n === pageNum);
+    document.getElementById('supPage' + n).classList.toggle('hidden', n !== pageNum);
+  });
+  if (pageNum === 2) renderSupervisorCharts();
+  if (pageNum === 3) renderSupervisorPage3();
+  if (pageNum === 4) renderSupervisorWipPage();
+}
+
+function renderWorkerView() {
+  updateModeStatusBanner();
+  const grid = document.getElementById('workerStationSelector');
+  grid.innerHTML = '';
+  appConfig.stations.forEach(st => {
+    const done = records.filter(r => r.stationId === st.id).length;
+    const div = document.createElement('div');
+    div.className = 'st-chip' + (st.id === selectedStationId ? ' selected' : '');
+    const parts = st.name.split('｜');
+    div.innerHTML = `
+      <div class="st-code">${parts[0] || st.id}</div>
+      <div class="st-desc">${(parts[1] || st.name).split(' (')[0]}</div>
+      <span class="${st.heads === 2 ? 'st-crew pair' : 'st-crew'}">${st.heads === 2 ? '👥 兩人一起做' : '👤 1人專責'}</span>
+      <span class="st-cnt">已完成 ${done} / ${appConfig.targetChairs} 張</span>
+    `;
+    div.onclick = () => {
+      if (isRunning) { showToast('⚠️ 計時進行中，請先結束本站工作再切換站別！'); return; }
+      selectedStationId = st.id;
+      document.getElementById('qcPanel').classList.add('hidden');
+      renderWorkerView();
+    };
+    grid.appendChild(div);
+  });
+
+  const curSt = appConfig.stations.find(s => s.id === selectedStationId) || appConfig.stations[0];
+  const doneCnt = records.filter(r => r.stationId === curSt.id).length;
+  document.getElementById('activeStationTitle').textContent = curSt.name;
+  document.getElementById('activeStationCrewBadge').textContent = curSt.heads === 2
+    ? '👥 本站為「兩人協作站」（兩人同時合力完成，系統自動計入 2 人份工時）' : '👤 本站配置：1 人專責作業';
+  document.getElementById('wkTargetChairs').innerHTML = `${appConfig.targetChairs} <span>張</span>`;
+  document.getElementById('wkStdTime').innerHTML = `${Number(curSt.stdTime).toFixed(1)} <span>秒</span>`;
+  document.getElementById('wkDoneCount').innerHTML = `${doneCnt} / ${appConfig.targetChairs} <span>張</span>`;
+
+  const recent = records.filter(r => r.stationId === curSt.id).slice(-3).reverse();
+  const listEl = document.getElementById('workerRecentList');
+  listEl.innerHTML = recent.length === 0 ? '尚無報工紀錄' : recent.map(r => {
+    const extra = [];
+    if (r.andonSec > 0) extra.push(`異常停機 ${r.andonSec}s`);
+    if (r.reworkSec > 0) extra.push(`重工 ${r.reworkSec}s`);
+    return `<div>• 第 ${r.batchNo} 張：正常耗時 <b>${Number(r.duration).toFixed(1)} 秒</b>${extra.length ? `（${extra.join('、')}）` : ''} — <span style="color:${r.qc==='FAIL'?'#dc2626':'#16a34a'}">${r.qc}</span></div>`;
+  }).join('');
+}
+
+function triggerCooldownLock(ms = 2500) {
+  isLocked = true;
+  const btn = document.getElementById('bigActionBtn'), wrap = document.getElementById('lockBarWrap'), fill = document.getElementById('lockBarFill'), txt = document.getElementById('lockText');
+  btn.classList.add('locked'); btn.disabled = true; wrap.classList.remove('hidden');
+  const start = Date.now();
+  const iv = setInterval(() => {
+    const elapsed = Date.now() - start;
+    fill.style.width = Math.min(100, (elapsed / ms) * 100) + '%';
+    txt.textContent = `防呆冷卻鎖定中（${Math.max(0, (ms - elapsed) / 1000).toFixed(1)} 秒後解鎖，防止手抖連點）`;
+    if (elapsed >= ms) { clearInterval(iv); isLocked = false; btn.classList.remove('locked'); btn.disabled = false; wrap.classList.add('hidden'); fill.style.width = '0%'; }
+  }, 60);
+}
+
+function toggleAndonPause() {
+  if (!isRunning) return;
+  const btn = document.getElementById('andonToggleBtn'), banner = document.getElementById('andonActiveBanner');
+  if (!isAndonPaused) {
+    isAndonPaused = true; andonStartTs = Date.now(); btn.classList.add('active');
+    btn.textContent = '▶️ 異常已排除，恢復正常組裝計時'; banner.classList.remove('hidden'); playBeep(440, 150);
+  } else {
+    isAndonPaused = false; andonAccumulatedMs += (Date.now() - andonStartTs); andonStartTs = 0;
+    btn.classList.remove('active'); btn.textContent = '🚨 遇缺料 / 掉螺絲異常暫停（Andon）'; banner.classList.add('hidden'); playBeep(780, 110);
+  }
+}
+
+function handleBigButtonClick() {
+  if (isLocked) return;
+  if (isAndonPaused) { showToast('⚠️ 目前處於 Andon 異常暫停中，請先點擊黃色按鈕恢復組裝！'); return; }
+  const btn = document.getElementById('bigActionBtn'), andonBtn = document.getElementById('andonToggleBtn');
+  if (!isRunning) {
+    isRunning = true; currentStartTs = Date.now(); andonAccumulatedMs = 0; isAndonPaused = false;
+    document.getElementById('qcPanel').classList.add('hidden');
+    andonBtn.classList.remove('hidden', 'active'); andonBtn.textContent = '🚨 遇缺料 / 掉螺絲異常暫停（Andon）';
+    btn.classList.remove('idle'); btn.classList.add('running');
+    document.getElementById('bigBtnMain').textContent = '結束製作'; document.getElementById('bigBtnSub').textContent = 'STOP & SAVE';
+    document.getElementById('timerHint').textContent = '計時中... 完成動作後請再按一次紅色按鈕';
+    playBeep(660, 100); triggerCooldownLock(2500);
+    timerInterval = setInterval(() => {
+      if (isAndonPaused) { document.getElementById('andonLiveSec').textContent = ((andonAccumulatedMs + (Date.now() - andonStartTs)) / 1000).toFixed(1); return; }
+      const sec = Math.max(0, (Date.now() - currentStartTs - andonAccumulatedMs) / 1000);
+      document.getElementById('timerDisplay').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${(sec % 60).toFixed(1).padStart(4, '0')}`;
+    }, 80);
+  } else {
+    clearInterval(timerInterval); isRunning = false; andonBtn.classList.add('hidden');
+    const endTs = Date.now(), andonSec = Number((andonAccumulatedMs / 1000).toFixed(1));
+    const netDuration = Number(Math.max(0.1, (endTs - currentStartTs - andonAccumulatedMs) / 1000).toFixed(1));
+    btn.classList.remove('running'); btn.classList.add('idle');
+    document.getElementById('bigBtnMain').textContent = '開始製作'; document.getElementById('bigBtnSub').textContent = 'START';
+    playBeep(880, 120); triggerCooldownLock(2500);
+    if (selectedStationId === 'ST06') {
+      pendingSt06Duration = netDuration; pendingSt06EndTs = endTs; pendingSt06AndonSec = andonSec;
+      reworkAccumulatedMs = 0; isReworkRunning = false;
+      document.getElementById('reworkTimerText').textContent = '0.0';
+      document.getElementById('btnToggleRework').textContent = '▶️ 開始計時拆修重工';
+      document.getElementById('frozenSecText').textContent = netDuration.toFixed(1);
+      document.getElementById('qcPanel').classList.remove('hidden'); document.getElementById('failForm').classList.add('hidden');
+      document.getElementById('timerHint').textContent = '請點選下方 PASS 或 FAIL 完成第 6 站水平品檢';
+    } else {
+      saveStationRecord(selectedStationId, currentStartTs, endTs, netDuration, andonSec, 0, 'PASS', '', '');
+      document.getElementById('timerHint').textContent = `已完成紀錄（${netDuration.toFixed(1)} 秒），可準備下一張`;
+    }
+  }
+}
+
+function toggleFailForm() {
+  document.getElementById('faultStationSelect').innerHTML = appConfig.stations.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('failForm').classList.remove('hidden');
+}
+
+function toggleReworkTimer() {
+  const btn = document.getElementById('btnToggleRework');
+  if (!isReworkRunning) {
+    isReworkRunning = true; reworkStartTs = Date.now(); btn.textContent = '⏸️ 暫停重工計時';
+    reworkInterval = setInterval(() => { document.getElementById('reworkTimerText').textContent = ((reworkAccumulatedMs + (Date.now() - reworkStartTs)) / 1000).toFixed(1); }, 100);
+  } else {
+    isReworkRunning = false; clearInterval(reworkInterval); reworkAccumulatedMs += (Date.now() - reworkStartTs); btn.textContent = '▶️ 繼續計時拆修重工';
+  }
+}
+
+function submitQcPass() {
+  saveStationRecord('ST06', currentStartTs, pendingSt06EndTs, pendingSt06Duration, pendingSt06AndonSec, 0, 'PASS', '', '');
+  document.getElementById('qcPanel').classList.add('hidden');
+  document.getElementById('timerHint').textContent = `第 6 站合格完成（${pendingSt06Duration.toFixed(1)} 秒）！`;
+}
+
+function submitQcFail() {
+  if (isReworkRunning) { clearInterval(reworkInterval); isReworkRunning = false; reworkAccumulatedMs += (Date.now() - reworkStartTs); }
+  const reworkSec = Number((reworkAccumulatedMs / 1000).toFixed(1));
+  const faultSt = document.getElementById('faultStationSelect').value, reason = document.getElementById('defectReasonSelect').value;
+  saveStationRecord('ST06', currentStartTs, pendingSt06EndTs + Math.round(reworkSec * 1000), pendingSt06Duration, pendingSt06AndonSec, reworkSec, 'FAIL', faultSt, reason);
+  document.getElementById('qcPanel').classList.add('hidden');
+  document.getElementById('timerHint').textContent = `已登記不良品（歸屬 ${faultSt}：${reason}，重工 ${reworkSec}s 已併入完工時間）`;
+}
+
+function saveStationRecord(stationId, startTs, endTs, duration, andonSec, reworkSec, qc, faultStation, defectReason) {
+  const st = appConfig.stations.find(s => s.id === stationId);
+  const batchNo = records.filter(r => r.stationId === stationId).length + 1;
+  const rec = { id: 'REC-' + Date.now() + '-' + Math.floor(Math.random() * 1000), stationId: st.id, stationName: st.name, heads: st.heads, batchNo, startTs, endTs, duration, andonSec: andonSec || 0, reworkSec: reworkSec || 0, stdTime: st.stdTime, qc, faultStation, defectReason };
+  records.push(rec);
+  baselineBackup = null; activeWhatIfCode = 'BASE';
+  try { localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(records)); } catch (e) {}
+  renderWorkerView();
+  showToast(`✅ ${st.name.split('｜')[0]} 第 ${batchNo} 張已紀錄（${duration}s）`);
+  if (gasUrl) {
+    fetch(gasUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ADD_RECORD', record: rec }) }).catch(() => {});
+  }
+}
+
+function renderSupervisorAll() {
+  document.getElementById('cfgTargetChairs').value = appConfig.targetChairs;
+  document.getElementById('cfgTaktTime').value = appConfig.taktTime;
+  document.getElementById('gasUrlInput').value = gasUrl;
+  document.getElementById('cfgStationTableBody').innerHTML = appConfig.stations.map((st, idx) => {
+    const cnt = records.filter(r => r.stationId === st.id).length;
+    const parts = st.name.split('｜');
+    return `<tr><td><b>${parts[0]}</b></td><td>${parts[1] || st.name}</td><td>${st.heads === 2 ? '<span class="badge b-amber">2 人合力</span>' : '<span class="badge b-green">1 人專責</span>'}</td><td><input type="number" step="0.1" id="stdInput_${idx}" value="${st.stdTime}" style="width:105px;" /></td><td><input type="number" step="1" min="0" id="initWipInput_${idx}" value="${Number(st.initWip || 0)}" style="width:85px;" /></td><td><b>${cnt}</b> / ${appConfig.targetChairs} 張</td></tr>`;
+  }).join('');
+  renderSupervisorCharts(); renderSupervisorPage3(); renderSupervisorWipPage();
+}
+
+function saveConfigChanges() {
+  appConfig.targetChairs = Math.max(1, Number(document.getElementById('cfgTargetChairs').value) || 6);
+  appConfig.taktTime = Math.max(10, Number(document.getElementById('cfgTaktTime').value) || 100);
+  appConfig.stations.forEach((st, idx) => {
+    const val = Number(document.getElementById('stdInput_' + idx).value); if (val > 0) st.stdTime = val;
+    const wipVal = Number(document.getElementById('initWipInput_' + idx).value); if (!isNaN(wipVal) && wipVal >= 0) st.initWip = Math.floor(wipVal);
+  });
+  baselineBackup = null; activeWhatIfCode = 'BASE';
+  try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(appConfig)); } catch (e) {}
+  renderSupervisorAll(); showToast('💾 已更新目標張數、標準時間與初始備料！');
+  if (gasUrl) fetch(gasUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'UPDATE_CONFIG', config: appConfig }) }).catch(() => {});
+}
+
+function synthesizeContinuousRecords(stationsList, durationsByStation, batchCount, baseTs, idPrefix = 'SIM', extraMetaByKey = {}) {
+  const out = [], subStations = stationsList.filter(s => s.lineType === 'SUB'), mainStations = stationsList.filter(s => s.lineType !== 'SUB');
+  subStations.forEach(st => {
+    let t = baseTs; const durArr = durationsByStation[st.id] || [];
+    for (let b = 0; b < batchCount; b++) {
+      const d = durArr[b] !== undefined ? durArr[b] : st.stdTime, meta = extraMetaByKey[`${st.id}_${b+1}`] || {}, andon = Number(meta.andonSec || 0);
+      const startTs = t, endTs = startTs + (d + andon) * 1000;
+      out.push({ id: meta.id || `${idPrefix}-${st.id}-P0${b+1}`, stationId: st.id, stationName: st.name, heads: st.heads, batchNo: b + 1, startTs, endTs, duration: d, andonSec: andon, reworkSec: Number(meta.reworkSec || 0), stdTime: st.stdTime, qc: meta.qc || 'PASS', faultStation: meta.faultStation || '', defectReason: meta.defectReason || '' });
+      t = endTs + 2000;
+    }
+  });
+  let prevMainEnd = 0;
+  mainStations.forEach((st, mIdx) => {
+    prevMainEnd = 0; const durArr = durationsByStation[st.id] || [];
+    for (let b = 0; b < batchCount; b++) {
+      let readyTs = baseTs;
+      const initBufferCount = mIdx === 0
+        ? Math.min(...subStations.map(s => Number(s.initWip || 0)))
+        : Number(mainStations[mIdx - 1].initWip || 0);
+
+      if (b >= initBufferCount) {
+        if (mIdx === 0 && subStations.length > 0) {
+          readyTs = Math.max(...subStations.map(sub => { const r = out.find(x => x.stationId === sub.id && x.batchNo === (b + 1 - initBufferCount)); return r ? r.endTs : baseTs; }));
+        } else if (mIdx > 0) {
+          const prevRec = out.find(x => x.stationId === mainStations[mIdx - 1].id && x.batchNo === (b + 1 - initBufferCount));
+          readyTs = prevRec ? prevRec.endTs : baseTs;
+        }
+      }
+      const gapMs = (b < initBufferCount) ? 0 : ((mIdx === 0 && subStations.length > 0) ? 1500 : (mIdx === 0 ? 0 : 1200));
+      const startTs = Math.max(readyTs + gapMs, prevMainEnd > 0 ? prevMainEnd + 1200 : readyTs + gapMs);
+      const d = durArr[b] !== undefined ? durArr[b] : st.stdTime, meta = extraMetaByKey[`${st.id}_${b+1}`] || {}, andon = Number(meta.andonSec || 0), rework = Number(meta.reworkSec || 0);
+      const endTs = startTs + (d + andon + rework) * 1000;
+      out.push({ id: meta.id || `${idPrefix}-${st.id}-P0${b+1}`, stationId: st.id, stationName: st.name, heads: st.heads, batchNo: b + 1, startTs, endTs, duration: d, andonSec: andon, reworkSec: rework, stdTime: st.stdTime, qc: meta.qc || 'PASS', faultStation: meta.faultStation || '', defectReason: meta.defectReason || '' });
+      prevMainEnd = endTs;
+    }
+  });
+  return out;
+}
+
+function loadSimulatedBatch(jumpToWip = false) {
+  appConfig = JSON.parse(JSON.stringify(DEFAULT_CFG)); customFlowEdges = null; selectedWipBufferFilter = 'ALL';
+  const baseTs = Date.now() - 680 * 1000;
+  const simDurations = { ST01: [63.5, 60.2, 58.8, 58.1, 57.9, 57.5], ST02: [61.0, 58.0, 56.8, 56.2, 56.0, 55.8], ST03: [64.2, 61.5, 82.0, 60.4, 59.8, 59.5], ST04: [65.0, 62.1, 61.0, 60.5, 60.1, 59.8], ST05: [101.5, 96.8, 95.4, 94.6, 94.0, 93.5], ST06: [86.0, 81.8, 80.5, 79.8, 79.2, 78.8] };
+  const extraMeta = { 'ST04_4': { andonSec: 8.5 }, 'ST06_3': { qc: 'FAIL', reworkSec: 18.0, faultStation: 'ST03', defectReason: '水平晃動不平' } };
+  records = synthesizeContinuousRecords(appConfig.stations, simDurations, 6, baseTs, 'SIM', extraMeta);
+  baselineBackup = null; activeWhatIfCode = 'BASE';
+  isSimulatedMode = true; dataSourceNote = '內建 G08 六站八人連續流基準模擬數據（6 張椅子｜36 筆完工事件）';
+  try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(appConfig)); localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(records)); } catch (e) {}
+  renderSupervisorAll(); if (jumpToWip) switchSupPage(4);
+  showToast('🎲 已載入 G08 六站八人連續流基準模擬數據！');
+}
+
+// =========================================================================
+// 【What-if 假設情境模擬引擎】（期末報告至少 3 個情境）
+// =========================================================================
+function runWhatIfScenario(code) {
+  if (records.length === 0 && !baselineBackup) {
+    loadSimulatedBatch(false);
+  }
+  if (!baselineBackup) {
+    baselineBackup = {
+      config: JSON.parse(JSON.stringify(appConfig)),
+      records: JSON.parse(JSON.stringify(records)),
+      note: dataSourceNote
+    };
+  }
+
+  activeWhatIfCode = code;
+  ['BASE', 'WI1', 'WI2', 'WI3', 'WI4'].forEach(c => {
+    const el = document.getElementById('wiCard_' + c);
+    if (el) el.classList.toggle('active', c === code);
+  });
+
+  if (code === 'BASE') {
+    appConfig = JSON.parse(JSON.stringify(baselineBackup.config));
+    records = JSON.parse(JSON.stringify(baselineBackup.records));
+    dataSourceNote = baselineBackup.note;
+    document.getElementById('whatIfCompareWrap').classList.add('hidden');
+    renderSupervisorAll();
+    showToast('📌 已恢復為 G08 基準模型');
+    return;
+  }
+
+  // 計算基準指標
+  appConfig = JSON.parse(JSON.stringify(baselineBackup.config));
+  records = JSON.parse(JSON.stringify(baselineBackup.records));
+  const baseMetrics = computeMetrics();
+  const baseWip = computeWipTimelineData();
+  const baseStarveSec = baseWip.bufferSummaries.reduce((s, b) => s + b.starved_sec, 0);
+
+  // 建立情境副本並依場景調整參數
+  const simCfg = JSON.parse(JSON.stringify(baselineBackup.config));
+  const batchCnt = Math.max(1, ...baselineBackup.records.map(r => r.batchNo));
+  const baseTs = Math.min(...baselineBackup.records.map(r => r.startTs));
+  const durMap = {};
+  const metaMap = {};
+
+  simCfg.stations.forEach(st => {
+    const stRecs = baselineBackup.records.filter(r => r.stationId === st.id).sort((a, b) => a.batchNo - b.batchNo);
+    durMap[st.id] = [];
+    for (let b = 0; b < batchCnt; b++) {
+      const r = stRecs[b];
+      durMap[st.id].push(r ? r.duration : st.stdTime);
+      if (r) {
+        metaMap[`${st.id}_${b+1}`] = {
+          andonSec: r.andonSec || 0,
+          reworkSec: r.reworkSec || 0,
+          qc: r.qc || 'PASS',
+          faultStation: r.faultStation || '',
+          defectReason: r.defectReason || ''
+        };
+      }
+    }
+  });
+
+  let titleLabel = '';
+  let insightText = '';
+
+  if (code === 'WI1') {
+    titleLabel = 'What-if 1｜瓶頸工作重分配';
+    simCfg.stations.find(s => s.id === 'ST05').stdTime = 82.0;
+    simCfg.stations.find(s => s.id === 'ST06').stdTime = 85.0;
+    durMap['ST05'] = durMap['ST05'].map(d => Number(Math.max(78, d - 13.6).toFixed(1)));
+    durMap['ST06'] = durMap['ST06'].map(d => Number((d + 4.1).toFixed(1)));
+    insightText = '將 ST05 部分鎖附工時移轉至 ST06，全線瓶頸大幅下降，產線平衡率顯著提升且前段椅腳不再積壓。';
+  } else if (code === 'WI2') {
+    titleLabel = 'What-if 2｜ST03 新手波動衝擊';
+    simCfg.stations.find(s => s.id === 'ST03').stdTime = 85.0;
+    durMap['ST03'] = durMap['ST03'].map(() => 85.0);
+    insightText = '因 ST05 採「四腳齊套開工」，ST03 變慢直接拖累 ST05 產生大量齊套缺料等待，印證前段平衡的重要性。';
+  } else if (code === 'WI3') {
+    titleLabel = 'What-if 3｜開線前預置緩衝庫存 (Buffer=1)';
+    ['ST01', 'ST02', 'ST03', 'ST04'].forEach(id => {
+      const st = simCfg.stations.find(s => s.id === id);
+      if (st) st.initWip = 1;
+    });
+    insightText = '開線前預置 1 套半成品椅腳，ST05 零秒暖機直接開工，顯著壓低下游缺料時間與實測總閒置。';
+  } else if (code === 'WI4') {
+    titleLabel = 'What-if 4｜末站不良重工衝擊';
+    metaMap['ST06_2'] = { ...(metaMap['ST06_2'] || {}), qc: 'FAIL', reworkSec: 25.0, faultStation: 'ST01', defectReason: '水平晃動不平' };
+    metaMap['ST06_4'] = { ...(metaMap['ST06_4'] || {}), qc: 'FAIL', reworkSec: 25.0, faultStation: 'ST04', defectReason: '螺絲滑牙/未鎖緊' };
+    insightText = '新增 2 次末站拆修重工（各 25s），不僅 FPY 下降，還拉長整批牆鐘耗時並導致上游堵塞。';
+  }
+
+  appConfig = simCfg;
+  records = synthesizeContinuousRecords(appConfig.stations, durMap, batchCnt, baseTs, code, metaMap);
+  dataSourceNote = `🧪 What-if 假設情境模擬中：【${titleLabel}】（未更動原始實測存檔）`;
+
+  const newMetrics = computeMetrics();
+  const newWip = computeWipTimelineData();
+  const newStarveSec = newWip.bufferSummaries.reduce((s, b) => s + b.starved_sec, 0);
+
+  const fmtDiff = (v1, v2, unit = '', lowerBetter = true) => {
+    const d = v2 - v1;
+    const sign = d >= 0 ? '+' : '';
+    const good = lowerBetter ? d < -0.05 : d > 0.05;
+    const bad = lowerBetter ? d > 0.05 : d < -0.05;
+    const cls = good ? 'b-green' : (bad ? 'b-red' : 'b-blue');
+    return `<span class="badge ${cls}">${sign}${d.toFixed(1)} ${unit}</span>`;
+  };
+
+  document.getElementById('wiTargetColTitle').textContent = titleLabel;
+  document.getElementById('whatIfCompareBody').innerHTML = `
+    <tr>
+      <td><b>全線瓶頸工時 (CT_bn)</b></td>
+      <td>${baseMetrics.bnCt.toFixed(1)} s</td>
+      <td><b>${newMetrics.bnCt.toFixed(1)} s</b></td>
+      <td>${fmtDiff(baseMetrics.bnCt, newMetrics.bnCt, 's', true)}</td>
+      <td rowspan="5" style="vertical-align:middle; background:#f8fafc; font-size:12.5px; line-height:1.6;">💡 ${insightText}</td>
+    </tr>
+    <tr>
+      <td><b>【算法一】理論產線平衡率</b></td>
+      <td>${baseMetrics.m1Util.toFixed(1)} %</td>
+      <td><b>${newMetrics.m1Util.toFixed(1)} %</b></td>
+      <td>${fmtDiff(baseMetrics.m1Util, newMetrics.m1Util, '%', false)}</td>
+    </tr>
+    <tr>
+      <td><b>【算法二】實測單位人工時</b></td>
+      <td>${baseMetrics.unitManSecActual.toFixed(1)} 人·s/張</td>
+      <td><b>${newMetrics.unitManSecActual.toFixed(1)} 人·s/張</b></td>
+      <td>${fmtDiff(baseMetrics.unitManSecActual, newMetrics.unitManSecActual, '人·s', true)}</td>
+    </tr>
+    <tr>
+      <td><b>全線 Buffer 累計缺料 (Starved)</b></td>
+      <td>${baseStarveSec.toFixed(1)} s</td>
+      <td><b>${newStarveSec.toFixed(1)} s</b></td>
+      <td>${fmtDiff(baseStarveSec, newStarveSec, 's', true)}</td>
+    </tr>
+    <tr>
+      <td><b>一次品檢直通率 (FPY)</b></td>
+      <td>${baseMetrics.fpy.toFixed(1)} %</td>
+      <td><b>${newMetrics.fpy.toFixed(1)} %</b></td>
+      <td>${fmtDiff(baseMetrics.fpy, newMetrics.fpy, '%', false)}</td>
+    </tr>
+  `;
+  document.getElementById('whatIfCompareWrap').classList.remove('hidden');
+  renderSupervisorAll();
+  showToast(`🧪 已套用模擬：${titleLabel}`);
+}
+
+function askResetConfirm() { document.getElementById('resetConfirmBar').classList.remove('hidden'); }
+function cancelResetConfirm() { document.getElementById('resetConfirmBar').classList.add('hidden'); }
+function executeResetAll() {
+  records = []; customFlowEdges = null; isSimulatedMode = false; baselineBackup = null; activeWhatIfCode = 'BASE';
+  document.getElementById('whatIfCompareWrap').classList.add('hidden');
+  dataSourceNote = '空白實測待機模式（0 筆紀錄｜已清空歸零，可直接開始現場報工）';
+  try { localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(records)); } catch (e) {}
+  document.getElementById('resetConfirmBar').classList.add('hidden'); renderSupervisorAll(); showToast('🧹 已清空所有紀錄！');
+  if (gasUrl) fetch(gasUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'RESET_ALL' }) }).catch(() => {});
+}
+
+function computeMetrics() {
+  const totalHeads = appConfig.stations.reduce((sum, s) => sum + s.heads, 0);
+  const stStats = appConfig.stations.map(st => {
+    const list = records.filter(r => r.stationId === st.id);
+    const avgCt = list.length ? list.reduce((a, b) => a + b.duration, 0) / list.length : st.stdTime;
+    const avgRework = list.length ? list.reduce((a, b) => a + (b.reworkSec || 0), 0) / list.length : 0;
+    const minCt = list.length ? Math.min(...list.map(r => r.duration)) : st.stdTime;
+    const maxCt = list.length ? Math.max(...list.map(r => r.duration)) : st.stdTime;
+    return { ...st, count: list.length, avgCt, avgRework, minCt, maxCt, rangeCt: maxCt - minCt, isSimulated: list.length === 0 };
+  });
+  const lastStId = appConfig.stations[appConfig.stations.length - 1].id, lastLogs = records.filter(r => r.stationId === lastStId);
+  const passCount = lastLogs.filter(r => r.qc === 'PASS').length, failCount = lastLogs.filter(r => r.qc === 'FAIL').length;
+  const fpy = lastLogs.length ? (passCount / lastLogs.length) * 100 : 100;
+  const bnCt = Math.max(...stStats.map(s => s.avgCt)), sumWeightedCt = stStats.reduce((a, b) => a + b.avgCt * b.heads, 0);
+  const m1TotalCap = totalHeads * bnCt, m1Idle = Math.max(0, m1TotalCap - sumWeightedCt), m1Util = m1TotalCap > 0 ? (sumWeightedCt / m1TotalCap) * 100 : 0;
+
+  let wallClockSec = 0, totalActualWorkManSec = 0, totalReworkManSec = 0, m2IdlePerChair = 0, unitManSecActual = 0, starvationManSec = 0, blockingManSec = 0, stationStarveBreakdown = [];
+  if (records.length > 0 && passCount > 0) {
+    const minStart = Math.min(...records.map(r => r.startTs)), maxEnd = Math.max(...records.map(r => getEffectiveEndTs(r)));
+    wallClockSec = Math.max(1, (maxEnd - minStart) / 1000);
+    totalActualWorkManSec = records.reduce((a, b) => {
+      const st = appConfig.stations.find(s => s.id === b.stationId), h = st ? st.heads : 1, rework = Number(b.reworkSec || 0);
+      totalReworkManSec += rework * h;
+      return a + (b.duration + rework) * h;
+    }, 0);
+    const totalAvailManSec = totalHeads * wallClockSec, totalIdleManSec = Math.max(0, totalAvailManSec - totalActualWorkManSec);
+    m2IdlePerChair = totalIdleManSec / passCount; unitManSecActual = totalAvailManSec / passCount;
+    const wipData = computeWipTimelineData();
+    let rawStarveManSec = 0;
+    if (wipData && Array.isArray(wipData.stationStarveSummaries)) {
+      wipData.stationStarveSummaries.forEach(ss => {
+        if (ss.starved_sec > 0.05) { rawStarveManSec += ss.starved_man_sec; stationStarveBreakdown.push(`${ss.station_id} 缺料 ${ss.starved_sec.toFixed(1)}s×${ss.heads}人`); }
+      });
+    }
+    starvationManSec = Math.min(totalIdleManSec, rawStarveManSec);
+    blockingManSec = Math.max(0, totalIdleManSec - starvationManSec);
+  }
+  return { totalHeads, stStats, passCount, failCount, fpy, bnCt, sumWeightedCt, m1Idle, m1Util, wallClockSec, totalActualWorkManSec, totalReworkManSec, m2IdlePerChair, unitManSecActual, starvationManSec, blockingManSec, stationStarveBreakdown };
+}
+
+function renderSupervisorCharts() {
+  const m = computeMetrics(), hasReal = records.length > 0;
+  document.getElementById('supKpiGrid').innerHTML = `
+    <div class="kpi-card green"><div class="kpi-label">合格產出 / 目標達成率</div><div class="kpi-num">${m.passCount} / ${appConfig.targetChairs} 張</div><div class="kpi-sub">一次品檢直通率 FPY：<b>${m.fpy.toFixed(1)}%</b></div></div>
+    <div class="kpi-card"><div class="kpi-label">全線瓶頸站節拍 (Bottleneck)</div><div class="kpi-num">${m.bnCt.toFixed(1)} 秒</div><div class="kpi-sub">目標節拍紅線：${Number(appConfig.taktTime).toFixed(1)} 秒</div></div>
+    <div class="kpi-card"><div class="kpi-label">【算法一】穩態單週期理論閒置</div><div class="kpi-num">${m.m1Idle.toFixed(1)} 人·s</div><div class="kpi-sub">整體產線稼動率：<b>${m.m1Util.toFixed(1)}%</b></div></div>
+    <div class="kpi-card amber"><div class="kpi-label">【算法二】實測時間軸每張閒置</div><div class="kpi-num">${hasReal && m.passCount > 0 ? m.m2IdlePerChair.toFixed(1) + ' 人·s' : '待實測'}</div><div class="kpi-sub">實測單位人工時：${hasReal && m.passCount > 0 ? m.unitManSecActual.toFixed(1) + ' 人·s/合格張' : '需至少完成 1 張 PASS'}</div></div>
+  `;
+  document.getElementById('diffBannerText').textContent = (hasReal && m.passCount > 0)
+    ? `實測總閒置 (${m.m2IdlePerChair.toFixed(1)} 人·s) − 穩態結構閒置 (${m.m1Idle.toFixed(1)} 人·s) ＝ ${(m.m2IdlePerChair - m.m1Idle) >= 0 ? '+' : ''}${(m.m2IdlePerChair - m.m1Idle).toFixed(1)} 人·s/合格張`
+    : '目前尚未有終點站 PASS 實測完成紀錄，可至第 1 頁點擊「載入 G08 六站八人基準模擬」檢視完整分析！';
+  document.getElementById('chartMethod1Bars').innerHTML = m.stStats.map(s => {
+    const workPct = m.bnCt > 0 ? Math.min(100, (s.avgCt / m.bnCt) * 100) : 0, idleSec = Math.max(0, m.bnCt - s.avgCt);
+    return `<div class="bar-row"><div class="bar-meta"><span>${s.name.split('｜')[0]}（${s.heads}人）｜作業 ${s.avgCt.toFixed(1)}s</span><span style="color:#b45309;">空等 ${idleSec.toFixed(1)}s（${(idleSec * s.heads).toFixed(1)} 人·s）</span></div><div class="bar-track"><div class="bar-work" style="width:${workPct}%;"></div><div class="bar-idle" style="width:${100 - workPct}%;"></div></div></div>`;
+  }).join('');
+  document.getElementById('m1SummaryBox').textContent = `單週期有效工作 ${m.sumWeightedCt.toFixed(1)} 人·s ＋ 理論等瓶頸閒置 ${m.m1Idle.toFixed(1)} 人·s ＝ ${(m.totalHeads * m.bnCt).toFixed(1)} 人·s/張`;
+
+  const m2Container = document.getElementById('chartMethod2Bars');
+  if (hasReal && m.passCount > 0) {
+    const totalAvail = m.totalHeads * m.wallClockSec, totalIdle = Math.max(0, totalAvail - m.totalActualWorkManSec);
+    const workPct = (m.totalActualWorkManSec / totalAvail) * 100, starvePct = (m.starvationManSec / totalAvail) * 100;
+    m2Container.innerHTML = `<div class="bar-row"><div class="bar-meta"><span>整批牆鐘總投入：${totalAvail.toFixed(1)} 人·s（歷時 ${m.wallClockSec.toFixed(1)}s）</span><span>實際工作占比 ${workPct.toFixed(1)}%</span></div><div class="bar-track" style="height:28px;"><div class="bar-green" style="width:${workPct}%;"></div><div class="bar-purple" style="width:${starvePct}%;"></div><div class="bar-amber" style="width:${Math.max(0, 100 - workPct - starvePct)}%;"></div></div><div style="display:flex; flex-wrap:wrap; gap:12px; font-size:12px; margin-top:8px; font-weight:700;"><span style="color:#15803d;">■ 實際工作：${m.totalActualWorkManSec.toFixed(1)} 人·s</span><span style="color:#6d28d9;">■ 飢餓等待：${m.starvationManSec.toFixed(1)} 人·s</span><span style="color:#b45309;">■ 堵塞空檔：${m.blockingManSec.toFixed(1)} 人·s</span></div></div>`;
+    document.getElementById('m2SummaryBox').textContent = `整批總閒置 ${totalIdle.toFixed(1)} 人·s ÷ ${m.passCount} 張合格品 ＝ 每張閒置 ${m.m2IdlePerChair.toFixed(1)} 人·s`;
+  } else {
+    m2Container.innerHTML = '<div style="padding:24px; text-align:center; color:#94a3b8;">尚無整批完工時間戳</div>';
+    document.getElementById('m2SummaryBox').textContent = '等待終點站完成至少 1 張合格品...';
+  }
+
+  const syncBody = document.getElementById('syncDelayTableBody'), maxBatch = Math.max(0, ...records.map(r => r.batchNo));
+  const rows = [];
+  for (let b = 1; b <= maxBatch; b++) {
+    const legRecs = records.filter(r => ['ST01','ST02','ST03','ST04'].includes(r.stationId) && r.batchNo === b);
+    if (legRecs.length < 2) continue;
+    legRecs.sort((a, c) => a.endTs - c.endTs);
+    const syncDelay = ((legRecs[legRecs.length - 1].endTs - legRecs[0].endTs) / 1000).toFixed(1);
+    rows.push(`<tr><td><b>第 ${b} 張</b></td><td>${legRecs[0].stationName.split('｜')[0]} 先完成</td><td>${legRecs[legRecs.length - 1].stationName.split('｜')[0]} 最後到齊</td><td><span class="badge ${Number(syncDelay) > 10 ? 'b-red' : 'b-amber'}">${syncDelay} 秒</span></td><td>${legRecs[legRecs.length - 1].stationName}</td></tr>`);
+  }
+  syncBody.innerHTML = rows.join('') || '<tr><td colspan="5" style="text-align:center; color:#94a3b8;">需第 1～4 站至少 2 站完工才可計算齊套差</td></tr>';
+}
+
+function renderSupervisorPage3() {
+  const m = computeMetrics(), lastStId = appConfig.stations[appConfig.stations.length - 1].id, st06Recs = records.filter(r => r.stationId === lastStId);
+  const lcBox = document.getElementById('learningCurveBars');
+  if (st06Recs.length === 0) { lcBox.innerHTML = '<div style="color:#94a3b8; padding:12px;">尚無成品產出紀錄</div>'; }
+  else {
+    const maxScale = Math.max(appConfig.taktTime * 1.15, ...st06Recs.map(r => r.duration));
+    lcBox.innerHTML = st06Recs.map(r => `<div class="bar-row"><div class="bar-meta"><span>第 ${r.batchNo} 張成品（${lastStId} 耗時 ${Number(r.duration).toFixed(1)}s｜${r.qc}）</span><span style="color:${r.duration > appConfig.taktTime ? '#dc2626' : '#16a34a'};">${r.duration > appConfig.taktTime ? '超過 Takt Time' : '符合節拍標準'}</span></div><div class="bar-track"><div style="width:${Math.min(100, (r.duration / maxScale) * 100)}%; height:100%; background:${r.duration > appConfig.taktTime ? '#ef4444' : '#2563eb'};"></div></div></div>`).join('');
+  }
+  document.getElementById('supStationDetailBody').innerHTML = m.stStats.map(s => {
+    const nextCnt = s.nextStationId ? records.filter(r => r.stationId === s.nextStationId).length : s.count;
+    const wip = Math.max(0, (s.initWip || 0) + s.count - nextCnt);
+    return `<tr><td><b>${s.name.split('｜')[0]}</b> (${s.heads}人)</td><td><b>${s.avgCt.toFixed(1)}s</b> / ${Number(s.stdTime).toFixed(1)}s</td><td>${s.isSimulated ? '-' : `${s.minCt.toFixed(1)}~${s.maxCt.toFixed(1)}s`}</td><td>${(m.bnCt > 0 ? (s.avgCt / m.bnCt) * 100 : 0).toFixed(1)}%</td><td>${s.count} 張 / WIP: <b>${wip}</b></td><td>${s.avgCt >= m.bnCt - 0.1 ? '<span class="badge b-amber">瓶頸站</span>' : '<span class="badge b-green">正常</span>'}</td></tr>`;
+  }).join('');
+  const fails = records.filter(r => r.qc === 'FAIL');
+  document.getElementById('qcStatsBox').innerHTML = `一次直通率 FPY：<b>${m.fpy.toFixed(1)}%</b>（合格 ${m.passCount} / 不良 ${m.failCount}）`;
+  document.getElementById('defectBarList').innerHTML = fails.length === 0 ? '<div style="padding:14px; background:#f0fdf4; border-radius:10px; color:#15803d; font-weight:700;">✅ 目前無任何不良品紀錄</div>' : fails.map(f => `<div>• 第 ${f.batchNo} 張：${f.faultStation}（${f.defectReason}，重工 ${f.reworkSec}s）</div>`).join('');
+  document.getElementById('rawLogTableBody').innerHTML = records.slice().reverse().map(r => `<tr><td>第 ${r.batchNo} 張</td><td><b>${r.stationName.split('｜')[0]}</b></td><td>${r.heads || 1} 人</td><td>${Number(r.duration).toFixed(1)}s</td><td>${Number(r.andonSec || 0).toFixed(1)}s</td><td>${Number(r.reworkSec || 0).toFixed(1)}s</td><td>${Number(r.stdTime).toFixed(1)}s</td><td>${r.qc}</td><td>${r.qc === 'FAIL' ? `${r.faultStation}：${r.defectReason}` : '-'}</td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center; color:#94a3b8;">尚無報工資料</td></tr>';
+}
+
+function getFlowEdges() {
+  if (Array.isArray(customFlowEdges) && customFlowEdges.length > 0) return customFlowEdges;
+  return appConfig.stations.filter(st => st.nextStationId && st.nextStationId.trim() !== '').map(st => ({
+    from_station: st.id, from_name: st.name, to_station: st.nextStationId.trim(), line_type: st.lineType || 'MAIN', init_wip: Number(st.initWip || 0)
+  }));
+}
+
+function computeWipTimelineData() {
+  const edges = getFlowEdges(), groupId = appConfig.groupId || 'G08', flowKey = appConfig.flowKey || 'G08-T1';
+  const runUuid = 'run-g08-' + (records[0] ? String(records[0].startTs).slice(-6) : '000000');
+  if (records.length === 0 || edges.length === 0) return { edges, timeline: [], bufferSummaries: [], stationStarveSummaries: [], negativeEventsCount: 0, runStartTs: 0, runEndTs: 0, totalSpanSec: 0 };
+
+  const runStartTs = Math.min(...records.map(r => r.startTs)), runEndTs = Math.max(...records.map(r => getEffectiveEndTs(r)));
+  const totalSpanSec = Math.max(1, (runEndTs - runStartTs) / 1000), rawEvents = [];
+  edges.forEach(edge => {
+    const bufId = `${edge.from_station}_${edge.to_station}`;
+    rawEvents.push({ ts: runStartTs, buffer_id: bufId, from_station: edge.from_station, to_station: edge.to_station, event_type: 'INIT_BUFFER', delta_wip: edge.init_wip, source_event_id: 'INIT' });
+    records.forEach(rec => {
+      if (rec.stationId === edge.from_station) rawEvents.push({ ts: getEffectiveEndTs(rec), buffer_id: bufId, from_station: edge.from_station, to_station: edge.to_station, event_type: 'UPSTREAM_FINISH', delta_wip: 1, source_event_id: rec.id });
+      if (rec.stationId === edge.to_station) rawEvents.push({ ts: rec.startTs, buffer_id: bufId, from_station: edge.from_station, to_station: edge.to_station, event_type: 'DOWNSTREAM_START', delta_wip: -1, source_event_id: rec.id });
+    });
+  });
+
+  const typePriority = { INIT_BUFFER: 0, UPSTREAM_FINISH: 1, DOWNSTREAM_START: 2 };
+  rawEvents.sort((a, b) => (a.ts - b.ts) || (typePriority[a.event_type] - typePriority[b.event_type]));
+  const wipMap = {}; edges.forEach(e => { wipMap[`${e.from_station}_${e.to_station}`] = 0; });
+  let negativeEventsCount = 0;
+  const timeline = rawEvents.map((ev, idx) => {
+    wipMap[ev.buffer_id] = (wipMap[ev.buffer_id] || 0) + ev.delta_wip;
+    const wipVal = wipMap[ev.buffer_id]; if (wipVal < 0) negativeEventsCount += 1;
+    return { id: idx + 1, run_id: runUuid, group_id: groupId, flow_key: flowKey, buffer_id: ev.buffer_id, from_station: ev.from_station, to_station: ev.to_station, event_type: ev.event_type, delta_wip: ev.delta_wip, wip_after: wipVal, rel_sec: Number(((ev.ts - runStartTs) / 1000).toFixed(1)), event_time: new Date(ev.ts).toISOString(), event_date: formatTwDate(ev.ts), event_clock: formatTwClock(ev.ts), source_event_id: ev.source_event_id, ts: ev.ts };
+  });
+
+  const bufferSummaries = edges.map((edge, idx) => {
+    const bufId = `${edge.from_station}_${edge.to_station}`, color = BUFFER_COLORS[idx % BUFFER_COLORS.length], bufEvents = timeline.filter(t => t.buffer_id === bufId);
+    const toRecs = records.filter(r => r.stationId === edge.to_station).sort((a, b) => a.startTs - b.startTs);
+    const lastDownstreamStartTs = toRecs.length ? toRecs[toRecs.length - 1].startTs : runEndTs;
+    let maxWip = edge.init_wip, minWip = edge.init_wip, areaWipSec = 0, emptySecBeforeLastStart = 0, starvedSec = 0, negativeCount = bufEvents.filter(e => e.wip_after < 0).length;
+    const points = bufEvents.map(e => ({ ts: e.ts, wip: e.wip_after }));
+    if (points.length === 0 || points[points.length - 1].ts < runEndTs) points.push({ ts: runEndTs, wip: points.length ? points[points.length - 1].wip : edge.init_wip });
+    for (let i = 0; i < points.length - 1; i++) {
+      const t0 = points[i].ts, t1 = points[i + 1].ts, w = points[i].wip;
+      if (w > maxWip) maxWip = w; if (w < minWip) minWip = w;
+      areaWipSec += Math.max(0, w) * Math.max(0, (t1 - t0) / 1000);
+      if (w <= 0 && t0 < lastDownstreamStartTs) {
+        const effEnd = Math.min(t1, lastDownstreamStartTs), emptyDt = Math.max(0, (effEnd - t0) / 1000);
+        emptySecBeforeLastStart += emptyDt;
+        let busyOverlapSec = 0;
+        toRecs.forEach(tr => { const ovStart = Math.max(t0, tr.startTs), ovEnd = Math.min(effEnd, getEffectiveEndTs(tr)); if (ovEnd > ovStart) busyOverlapSec += (ovEnd - ovStart) / 1000; });
+        starvedSec += Math.max(0, emptyDt - busyOverlapSec);
+      }
+    }
+    return { buffer_id: bufId, from_station: edge.from_station, to_station: edge.to_station, line_type: edge.line_type, init_wip: edge.init_wip, max_wip: maxWip, min_wip: minWip, avg_wip: totalSpanSec > 0 ? areaWipSec / totalSpanSec : 0, empty_sec: emptySecBeforeLastStart, starved_sec: starvedSec, negative_count: negativeCount, color, points };
+  });
+
+  const stationStarveSummaries = appConfig.stations.map(st => {
+    const inBuffers = bufferSummaries.filter(b => b.to_station === st.id);
+    if (inBuffers.length === 0) return { station_id: st.id, heads: st.heads, starved_sec: 0, starved_man_sec: 0 };
+    if (inBuffers.length === 1) return { station_id: st.id, heads: st.heads, starved_sec: inBuffers[0].starved_sec, starved_man_sec: inBuffers[0].starved_sec * st.heads };
+    const toRecs = records.filter(r => r.stationId === st.id).sort((a, b) => a.startTs - b.startTs);
+    const lastDownstreamStartTs = toRecs.length ? toRecs[toRecs.length - 1].startTs : runEndTs;
+    const tsSet = new Set([runStartTs, lastDownstreamStartTs]);
+    inBuffers.forEach(b => b.points.forEach(p => { if (p.ts >= runStartTs && p.ts <= lastDownstreamStartTs) tsSet.add(p.ts); }));
+    const sortedTs = Array.from(tsSet).sort((a, b) => a - b);
+    const getWipAt = (buf, t) => { let cur = buf.init_wip; for (let i = 0; i < buf.points.length; i++) { if (buf.points[i].ts <= t) cur = buf.points[i].wip; else break; } return cur; };
+    let unionStarvedSec = 0;
+    for (let i = 0; i < sortedTs.length - 1; i++) {
+      const t0 = sortedTs[i], t1 = sortedTs[i + 1]; if (t1 <= t0) continue;
+      if (inBuffers.some(b => getWipAt(b, t0) <= 0)) {
+        const dt = (t1 - t0) / 1000; let busyOverlapSec = 0;
+        toRecs.forEach(tr => { const ovStart = Math.max(t0, tr.startTs), ovEnd = Math.min(t1, getEffectiveEndTs(tr)); if (ovEnd > ovStart) busyOverlapSec += (ovEnd - ovStart) / 1000; });
+        unionStarvedSec += Math.max(0, dt - busyOverlapSec);
+      }
+    }
+    return { station_id: st.id, heads: st.heads, starved_sec: unionStarvedSec, starved_man_sec: unionStarvedSec * st.heads };
+  });
+
+  return { edges, timeline, bufferSummaries, stationStarveSummaries, negativeEventsCount, runStartTs, runEndTs, totalSpanSec };
+}
+
+function renderSupervisorWipPage() {
+  document.getElementById('dataSourceLabel').textContent = dataSourceNote;
+  const wipData = computeWipTimelineData(), { timeline, bufferSummaries, negativeEventsCount, totalSpanSec } = wipData;
+  const negBanner = document.getElementById('wipNegativeAlertBanner');
+  if (negBanner) {
+    if (negativeEventsCount > 0) { negBanner.classList.remove('hidden'); negBanner.textContent = `⚠️ 偵測到 ${negativeEventsCount} 筆「負庫存搶跑／漏刷異常」（WIP < 0）！`; }
+    else negBanner.classList.add('hidden');
+  }
+  const peakBuf = bufferSummaries.slice().sort((a, b) => b.max_wip - a.max_wip)[0];
+  const mostStarvedBuf = bufferSummaries.slice().sort((a, b) => b.starved_sec - a.starved_sec)[0];
+  const totalSystemWipAvg = bufferSummaries.reduce((sum, b) => sum + b.avg_wip, 0);
+  document.getElementById('wipKpiGrid').innerHTML = `
+    <div class="kpi-card purple"><div class="kpi-label">TA5 時間序列事件總數</div><div class="kpi-num">${timeline.length} 筆</div><div class="kpi-sub">追蹤 ${bufferSummaries.length} 個站間 Buffer（歷時 ${totalSpanSec.toFixed(1)}s）</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">最高在製品堆積點 (Max WIP)</div><div class="kpi-num">${peakBuf && timeline.length ? peakBuf.max_wip + ' 件' : '-'}</div><div class="kpi-sub">${peakBuf && timeline.length ? `位置：<b>${peakBuf.buffer_id}</b>` : '等待數據'}</div></div>
+    <div class="kpi-card red"><div class="kpi-label">最大缺料等待瓶頸 (Starved)</div><div class="kpi-num">${mostStarvedBuf && timeline.length ? mostStarvedBuf.starved_sec.toFixed(1) + ' 秒' : '-'}</div><div class="kpi-sub">${mostStarvedBuf && timeline.length ? `拖累 Buffer：<b>${mostStarvedBuf.buffer_id}</b>` : '等待數據'}</div></div>
+    <div class="kpi-card green"><div class="kpi-label">全線平均在製品總水位</div><div class="kpi-num">${timeline.length ? totalSystemWipAvg.toFixed(2) + ' 件' : '-'}</div><div class="kpi-sub">站間半成品總平均在庫量</div></div>
+  `;
+
+  const dagWrap = document.getElementById('wipDagContainer'), subStations = appConfig.stations.filter(s => s.lineType === 'SUB'), mainStations = appConfig.stations.filter(s => s.lineType !== 'SUB');
+  if (subStations.length > 0 && mainStations.length >= 2) {
+    const subHtml = subStations.map(st => {
+      const bId = `${st.id}_${st.nextStationId || 'ST05'}`, bStat = bufferSummaries.find(b => b.buffer_id === bId);
+      return `<div class="dag-node sub"><div style="font-weight:900; color:#1e3a8a;">${st.id}｜${st.name.split('｜')[1] || st.name}</div><div class="buf-pill">📦 ${bId}（${bStat && timeline.length ? `峰值 ${bStat.max_wip}｜缺料 ${bStat.starved_sec.toFixed(1)}s` : `初始 ${st.initWip || 0}`}）</div></div>`;
+    }).join('');
+    const stMain1 = mainStations[0], bMain1Id = `${stMain1.id}_${stMain1.nextStationId || 'ST06'}`, bMain1Stat = bufferSummaries.find(b => b.buffer_id === bMain1Id);
+    const stMainRest = mainStations.slice(1).map(st => `<div class="dag-node main"><div style="font-weight:900; color:#5b21b6;">${st.id}｜${st.name.split('｜')[1] || st.name}</div><div style="font-size:11.5px; color:#64748b;">終點檢驗產出</div></div>`).join('');
+    dagWrap.innerHTML = `<div class="dag-col">${subHtml}</div><div class="dag-arrow">➔<br><span style="font-size:11px;">四腳齊套</span></div><div class="dag-col"><div class="dag-node main"><div style="font-weight:900; color:#5b21b6;">${stMain1.id}｜${stMain1.name.split('｜')[1] || stMain1.name}</div><div class="buf-pill">📦 ${bMain1Id}（${bMain1Stat && timeline.length ? `峰值 ${bMain1Stat.max_wip}｜缺料 ${bMain1Stat.starved_sec.toFixed(1)}s` : `初始 ${stMain1.initWip || 0}`}）</div></div></div><div class="dag-arrow">➔</div><div class="dag-col">${stMainRest}</div>`;
+  }
+
+  const filterBar = document.getElementById('wipBufferFilterBar');
+  filterBar.innerHTML = bufferSummaries.length === 0 ? '' : `<button type="button" class="buf-chip ${selectedWipBufferFilter === 'ALL' ? 'active' : ''}" onclick="setWipBufferFilter('ALL')">全部 Buffer 疊合檢視 (${bufferSummaries.length})</button>` + bufferSummaries.map(b => `<button type="button" class="buf-chip ${selectedWipBufferFilter === b.buffer_id ? 'active' : ''}" onclick="setWipBufferFilter('${b.buffer_id}')"><span class="swatch" style="background:${b.color};"></span>${b.buffer_id}（Max: ${b.max_wip}）</button>`).join('');
+  renderWipStepChartSvg(wipData);
+
+  document.getElementById('wipBufferSummaryBody').innerHTML = timeline.length === 0 ? '<tr><td colspan="8" style="text-align:center; color:#94a3b8;">尚無數據</td></tr>' : bufferSummaries.map(b => `<tr><td><span class="swatch" style="background:${b.color}; margin-right:6px;"></span><b>${b.buffer_id}</b></td><td>${b.from_station} → ${b.to_station}</td><td>${b.init_wip} 件</td><td><b>${b.max_wip}</b> 件</td><td>${b.avg_wip.toFixed(2)} 件</td><td>${b.empty_sec.toFixed(1)} s</td><td><b>${b.starved_sec.toFixed(1)} s</b></td><td>${b.max_wip >= 2 ? '<span class="badge b-purple">上游快於瓶頸（堆積）</span>' : '<span class="badge b-green">流動平衡</span>'}</td></tr>`).join('');
+  document.getElementById('ta5TotalCountBadge').textContent = `共 ${timeline.length} 筆事件`;
+  document.getElementById('ta5TimelineTableBody').innerHTML = timeline.length === 0 ? '<tr><td colspan="9" style="text-align:center; color:#94a3b8;">尚無事件紀錄</td></tr>' : timeline.slice(0, 60).map(ev => `<tr><td>${ev.id}</td><td>${ev.flow_key}</td><td><b>${ev.buffer_id}</b></td><td>${ev.event_type}</td><td>${ev.delta_wip >= 0 ? '+' + ev.delta_wip : ev.delta_wip}</td><td>${ev.wip_after}</td><td>${ev.rel_sec.toFixed(1)}s</td><td>${ev.event_clock}</td><td>${ev.source_event_id}</td></tr>`).join('');
+}
+
+function setWipBufferFilter(bufId) { selectedWipBufferFilter = bufId; renderSupervisorWipPage(); }
+
+function renderWipStepChartSvg(wipData) {
+  const wrap = document.getElementById('wipStepChartSvgWrap'), noteEl = document.getElementById('wipChartLegendNote');
+  const { timeline, bufferSummaries, runStartTs, runEndTs, totalSpanSec } = wipData;
+  if (timeline.length === 0 || bufferSummaries.length === 0) { wrap.innerHTML = '<div style="padding:36px; text-align:center; color:#94a3b8;">尚無 WIP 時間序列事件</div>'; noteEl.innerHTML = ''; return; }
+  const activeBuffers = selectedWipBufferFilter === 'ALL' ? bufferSummaries : bufferSummaries.filter(b => b.buffer_id === selectedWipBufferFilter);
+  const W = 980, H = 330, padL = 56, padR = 28, padT = 26, padB = 46, plotW = W - padL - padR, plotH = H - padT - padB;
+  const globalMaxWip = Math.max(2, ...activeBuffers.map(b => b.max_wip)), globalMinWip = Math.min(0, ...activeBuffers.map(b => b.min_wip));
+  const yMax = globalMaxWip + 0.5, yMin = globalMinWip < 0 ? (globalMinWip - 0.4) : 0, ySpan = Math.max(1, yMax - yMin);
+  const xScale = (ts) => padL + ((ts - runStartTs) / (totalSpanSec * 1000)) * plotW;
+  const yScale = (w) => padT + plotH - ((w - yMin) / ySpan) * plotH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:680px; display:block;">`;
+  for (let w = Math.floor(globalMinWip); w <= globalMaxWip; w++) {
+    const y = yScale(w);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${w === 0 ? '#64748b' : '#e2e8f0'}" stroke-width="${w === 0 ? 1.8 : 1}" />`;
+    svg += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="12" font-weight="700" fill="#475569">${w} 件</text>`;
+  }
+  activeBuffers.forEach((b, bIdx) => {
+    const pts = b.points; if (pts.length === 0) return;
+    const yOffset = activeBuffers.length > 1 ? (bIdx - (activeBuffers.length - 1) / 2) * 2.2 : 0;
+    let pathD = '';
+    pts.forEach((pt, idx) => {
+      const x = xScale(pt.ts), y = yScale(pt.wip) + yOffset;
+      pathD += idx === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${(yScale(pts[idx - 1].wip) + yOffset).toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)}`;
+    });
+    svg += `<path d="${pathD}" fill="none" stroke="${b.color}" stroke-width="2.5" stroke-linejoin="round" />`;
+  });
+  svg += `</svg>`;
+  wrap.innerHTML = svg;
+  noteEl.innerHTML = `<span>觀測區間：<b>${formatTwClock(runStartTs)}</b> ～ <b>${formatTwClock(runEndTs)}</b></span>`;
+}
+
+// =========================================================================
+// 【檔案雙向接口】同時支援：
+// 1. 老師 Supabase JSON 檔（含 ta1_events / ta2_station_wip / ta3_station_flow）
+// 2. 五表 Excel (.xlsx / .xls) 與 CSV 報表
+// =========================================================================
+function handleFileImport(event) {
+  const file = event.target.files && event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  const lowerName = file.name.toLowerCase();
+  const isJson = lowerName.endsWith('.json');
+  const isCsv = lowerName.endsWith('.csv');
+
+  reader.onload = function(e) {
+    try {
+      let sheetsData = {};
+      if (isJson) {
+        const parsedJson = JSON.parse(e.target.result);
+        const evList = parsedJson.ta1_events || parsedJson.TA1_event || parsedJson.events || [];
+        if (!Array.isArray(evList) || evList.length === 0) {
+          showToast('⚠️ JSON 檔中找不到 ta1_events 陣列');
+          return;
+        }
+        sheetsData['TA1_event'] = evList;
+        if (Array.isArray(parsedJson.ta2_station_wip)) sheetsData['TA2_station_wip'] = parsedJson.ta2_station_wip;
+        if (Array.isArray(parsedJson.ta3_station_flow)) sheetsData['TA3_station_flow'] = parsedJson.ta3_station_flow;
+      } else if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.read(e.target.result, { type: isCsv ? 'string' : 'array' });
+        wb.SheetNames.forEach(name => { sheetsData[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: '' }); });
+      }
+
+      const eventSheetName = Object.keys(sheetsData).find(n => /ta1|event|報工|工時|模擬/i.test(n)) || Object.keys(sheetsData)[0];
+      const validRows = (sheetsData[eventSheetName] || []).filter(r => String(r.station_id || r['站別ID'] || r.stationId || '').trim() !== '');
+
+      if (validRows.length > 0) {
+        // 若 JSON/Excel 內含 ta3_station_flow，同步更新工作站拓樸
+        const flowSheet = sheetsData['TA3_station_flow'];
+        if (Array.isArray(flowSheet) && flowSheet.length > 0) {
+          const validFlows = flowSheet.filter(f => f.station_id);
+          if (validFlows.length > 0) {
+            appConfig.stations = validFlows.map(f => {
+              const sid = String(f.station_id).trim().toUpperCase();
+              const def = DEFAULT_CFG.stations.find(d => d.id === sid);
+              const nextId = f.next_station_id && String(f.next_station_id).toUpperCase() !== 'NULL' ? String(f.next_station_id).trim().toUpperCase() : '';
+              return {
+                id: sid,
+                name: String(f.station_name || (def ? def.name : sid)),
+                heads: def ? def.heads : 1,
+                stdTime: def ? def.stdTime : 60,
+                nextStationId: nextId,
+                lineType: String(f.line_type || 'MAIN').toUpperCase(),
+                initWip: 0
+              };
+            });
+          }
+        }
+
+        const baseMs = new Date('2026-12-09T00:00:00Z').getTime();
+        const batchCounter = {};
+        records = validRows.map((row, idx) => {
+          const sid = String(row.station_id || row['站別ID'] || row.stationId).trim().toUpperCase();
+          batchCounter[sid] = (batchCounter[sid] || 0) + 1;
+          const stObj = appConfig.stations.find(s => s.id === sid) || { name: sid, heads: 1, stdTime: 60 };
+          const dur = Number(row.duration_sec || row['正常耗時(s)'] || row.duration || stObj.stdTime);
+          const sTs = row.start_time ? Date.parse(row.start_time) : (baseMs + idx * 10000);
+          const eTs = row.finish_time ? Date.parse(row.finish_time) : (sTs + dur * 1000);
+          return {
+            id: String(row.id || `IMP-${sid}-${idx+1}`),
+            stationId: sid,
+            stationName: stObj.name,
+            heads: Number(row.heads || stObj.heads || 1),
+            batchNo: Number(row.batchNo || batchCounter[sid]),
+            startTs: sTs,
+            endTs: eTs,
+            duration: dur,
+            andonSec: Number(row.andon_sec || 0),
+            reworkSec: Number(row.rework_sec || 0),
+            stdTime: stObj.stdTime,
+            qc: String(row.qc_result || row.qc || 'PASS').toUpperCase() === 'FAIL' ? 'FAIL' : 'PASS',
+            faultStation: String(row.fault_station || ''),
+            defectReason: String(row.defect_reason || '')
+          };
+        });
+        appConfig.targetChairs = Math.max(1, ...Object.values(batchCounter));
+        baselineBackup = null; activeWhatIfCode = 'BASE';
+        isSimulatedMode = true;
+        dataSourceNote = `外部匯入「${file.name}」（${isJson ? 'Supabase JSON 格式' : 'Excel/CSV 格式'}｜共 ${records.length} 筆）`;
+        try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(appConfig)); localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(records)); } catch (err) {}
+        renderWorkerView(); renderSupervisorAll(); switchMainMode('supervisor'); switchSupPage(4);
+        showToast(`✅ 成功匯入 ${records.length} 筆事件！`);
+      } else {
+        showToast('⚠️ 檔案中找不到可辨識的 station_id 事件資料');
+      }
+    } catch (err) { showToast('❌ 解析失敗：' + err.message); } finally { event.target.value = ''; }
+  };
+  if (isJson || isCsv) reader.readAsText(file, 'UTF-8'); else reader.readAsArrayBuffer(file);
+}
+
+// 匯出與老師 data_2.js 完全相容的 Supabase 標準 JSON 格式
+function exportSupabaseJson() {
+  if (records.length === 0) {
+    showToast('⚠️ 目前無資料可匯出，請先載入模擬或進行報工！');
+    return;
+  }
+  const wipData = computeWipTimelineData();
+  const m = computeMetrics();
+  const groupId = appConfig.groupId || 'G08';
+  const flowKey = appConfig.flowKey || 'G08-T1';
+  const runId = wipData.timeline[0] ? wipData.timeline[0].run_id : 'run-g08-001';
+
+  const ta3 = appConfig.stations.map((st, idx) => ({
+    id: 101 + idx,
+    group_id: groupId,
+    station_id: st.id,
+    station_name: st.name,
+    next_station_id: st.nextStationId || null,
+    line_type: st.lineType || 'MAIN'
+  }));
+
+  const payload = {
+    metadata: {
+      relay_schema_version: "3.0",
+      timezone: "Asia/Taipei",
+      group_id: groupId,
+      round: "FORMAL",
+      exported_at: new Date().toISOString(),
+      group_ids: [groupId],
+      rounds: ["FORMAL"],
+      shared_group_rows_included: true
+    },
+    ta1_events: records.map(r => ({
+      id: r.id,
+      group_id: groupId,
+      station_id: r.stationId,
+      product_id: `P${String(r.batchNo).padStart(2, '0')}`,
+      start_time: new Date(r.startTs).toISOString(),
+      finish_time: new Date(getEffectiveEndTs(r)).toISOString(),
+      duration_sec: r.duration,
+      heads: r.heads || 1,
+      andon_sec: r.andonSec || 0,
+      rework_sec: r.reworkSec || 0,
+      qc_result: r.qc,
+      status: "COMPLETED",
+      run_id: runId,
+      start_date: formatTwDate(r.startTs),
+      start_clock: formatTwClock(r.startTs),
+      finish_date: formatTwDate(getEffectiveEndTs(r)),
+      finish_clock: formatTwClock(getEffectiveEndTs(r))
+    })),
+    ta2_station_wip: appConfig.stations.map((st, idx) => ({
+      id: idx + 1,
+      group_id: flowKey,
+      station_id: st.id,
+      input_wip: Number(st.initWip || 0),
+      output_wip: records.filter(r => r.stationId === st.id).length,
+      updated_at: new Date().toISOString()
+    })),
+    ta3_station_flow: ta3,
+    ta4_production_run: [{
+      id: runId,
+      group_id: groupId,
+      flow_key: flowKey,
+      status: "CLOSED",
+      started_at: new Date(wipData.runStartTs).toISOString(),
+      ended_at: new Date(wipData.runEndTs).toISOString(),
+      flow_snapshot: ta3.map(x => ({ line_type: x.line_type, station_id: x.station_id, next_station_id: x.next_station_id })),
+      created_at: new Date(wipData.runStartTs).toISOString(),
+      wall_clock_sec: Number(m.wallClockSec.toFixed(1)),
+      pass_qty: m.passCount,
+      fpy_pct: Number(m.fpy.toFixed(1)),
+      bottleneck_ct: Number(m.bnCt.toFixed(1))
+    }],
+    ta5_wip_timeline: wipData.timeline.map(({ ts, ...rest }) => rest)
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${groupId}_FORMAL.json`;
+  a.click();
+  showToast(`📦 已匯出老師 Supabase 標準格式 ${groupId}_FORMAL.json！`);
+}
+
+function exportCsv() {
+  if (records.length === 0) { showToast('⚠️ 目前無資料可匯出'); return; }
+  const headers = ['紀錄ID', '站別ID', '站別名稱', '配置人數', '批次號', '開始時間戳', '結束時間戳', '正常耗時(s)', 'Andon異常停機(s)', '重工耗時(s)', '標準時間(s)', '品檢結果', '責任站', '不良原因'];
+  const lines = [headers.join(',')].concat(records.map(r => [r.id, r.stationId, `"${r.stationName}"`, r.heads || 1, r.batchNo, r.startTs, r.endTs, r.duration, r.andonSec || 0, r.reworkSec || 0, r.stdTime, r.qc, r.faultStation || '', `"${r.defectReason || ''}"`].join(',')));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `G08_報工數據_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+function exportFiveTablesExcel() {
+  if (records.length === 0 || typeof XLSX === 'undefined') { showToast('⚠️ 請先載入數據或確認網路連線以匯出 .xlsx'); return; }
+  const wipData = computeWipTimelineData(), m = computeMetrics(), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(records.map(r => ({ id: r.id, group_id: appConfig.groupId, station_id: r.stationId, product_id: `P0${r.batchNo}`, start_time: new Date(r.startTs).toISOString(), finish_time: new Date(getEffectiveEndTs(r)).toISOString(), duration_sec: r.duration, qc_result: r.qc }))), 'TA1_event');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appConfig.stations.map((st, idx) => ({ id: idx + 1, group_id: appConfig.flowKey, station_id: st.id, input_wip: st.initWip || 0, output_wip: records.filter(r => r.stationId === st.id).length }))), 'TA2_station_wip');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appConfig.stations.map((st, idx) => ({ id: 101 + idx, group_id: appConfig.groupId, station_id: st.id, station_name: st.name, next_station_id: st.nextStationId || 'NULL', line_type: st.lineType }))), 'TA3_station_flow');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ group_id: appConfig.groupId, flow_key: appConfig.flowKey, wall_clock_sec: Number(m.wallClockSec.toFixed(1)), pass_qty: m.passCount, fpy_pct: Number(m.fpy.toFixed(1)), bottleneck_ct: Number(m.bnCt.toFixed(1)) }]), 'TA4_production_run');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(wipData.timeline), 'TA5_wip_timeline');
+  XLSX.writeFile(wb, `${appConfig.groupId}_五張資料表與WIP時間序列_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function updateSyncBadge(online, text) { document.getElementById('syncDot').classList.toggle('online', online); document.getElementById('syncText').textContent = text; }
+function updateAutoPollUi() {
+  const btn = document.getElementById('btnToggleAutoPoll'), txt = document.getElementById('autoPollStatusText');
+  if (btn) { btn.textContent = autoPollEnabled ? '⏱️ 自動輪詢：開啟 (每4秒)' : '⏸️ 自動輪詢：已暫停'; btn.className = autoPollEnabled ? 'btn btn-primary' : 'btn btn-outline'; }
+  if (txt) txt.textContent = !gasUrl ? '💡 單機測試模式：貼上 GAS 網址後每 4 秒自動背景同步。' : (autoPollEnabled ? `🟢 已啟動背景自動同步（每 4 秒更新）${lastCloudSyncTimeStr ? '｜最後同步：' + lastCloudSyncTimeStr : ''}` : '⏸️ 自動輪詢已暫停。');
+}
+function toggleAutoPoll() { autoPollEnabled = !autoPollEnabled; updateAutoPollUi(); if (autoPollEnabled && gasUrl) { startAutoPolling(); syncFromCloud(false); } else stopAutoPolling(); }
+function startAutoPolling() { stopAutoPolling(); if (!gasUrl || !autoPollEnabled) return; autoPollTimer = setInterval(() => { const supView = document.getElementById('viewSupervisor'); if (supView && !supView.classList.contains('hidden') && !isRunning && activeWhatIfCode === 'BASE') syncFromCloud(true); }, 4000); }
+function stopAutoPolling() { if (autoPollTimer) { clearInterval(autoPollTimer); autoPollTimer = null; } }
+function connectGasUrl() {
+  gasUrl = document.getElementById('gasUrlInput').value.trim();
+  try { localStorage.setItem(STORAGE_KEY_GAS, gasUrl); } catch (e) {}
+  if (!gasUrl) { stopAutoPolling(); updateAutoPollUi(); updateSyncBadge(false, '單機測試模式（尚未綁定 GAS 網址）'); return; }
+  autoPollEnabled = true; updateAutoPollUi(); startAutoPolling(); syncFromCloud(false);
+}
+function syncFromCloud(isSilent = false) {
+  if (!gasUrl) return;
+  if (!isSilent) updateSyncBadge(false, '正在從 Google 試算表同步...');
+  const cbName = 'g08JsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 1000), script = document.createElement('script');
+  window[cbName] = function(res) {
+    delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script);
+    if (res && res.status === 'ok') {
+      const activeEl = document.activeElement, isEditing = activeEl && activeEl.tagName === 'INPUT' && activeEl.closest('#supPage1');
+      if (!isEditing && res.config && Array.isArray(res.config.stations)) { appConfig = res.config; try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(appConfig)); } catch (e) {} }
+      if (Array.isArray(res.records)) { records = res.records; isSimulatedMode = false; baselineBackup = null; activeWhatIfCode = 'BASE'; try { localStorage.setItem(STORAGE_KEY_LOG, JSON.stringify(records)); } catch (e) {} }
+      lastCloudSyncTimeStr = new Date().toTimeString().slice(0, 8);
+      dataSourceNote = `Google Apps Script 試算表即時同步（共 ${records.length} 筆｜${lastCloudSyncTimeStr}）`;
+      updateSyncBadge(true, `已連線試算表（${lastCloudSyncTimeStr}）`); updateAutoPollUi(); renderWorkerView();
+      if (!isEditing) renderSupervisorAll(); else { renderSupervisorCharts(); renderSupervisorPage3(); renderSupervisorWipPage(); }
+      if (!isSilent) showToast('🔄 已成功與 Google 試算表同步最新數據！');
+    }
+  };
+  script.src = gasUrl + (gasUrl.includes('?') ? '&' : '?') + 'callback=' + cbName;
+  script.onerror = () => { delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script); if (!isSilent) updateSyncBadge(false, 'GAS 連線失敗'); };
+  document.body.appendChild(script);
+}
+
+updateAutoPollUi(); if (gasUrl) { syncFromCloud(false); startAutoPolling(); } renderWorkerView();
+</script>
+</body>
+</html>
